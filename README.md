@@ -14,9 +14,9 @@ PolymeraseChainReaction is a Julia package for laboratory measurements made by p
 
 ## Why PolymeraseChainReaction?
 
-- Keep the laboratory measurement separate from the model of what was sampled, so either can be changed alone.
-- Use the same measurement for any sample, such as sewage or a swab.
-- Work with ordinary arrays and Distributions.jl distributions, which fit inside other models.
+- Turn the amount in a sample into the distribution of what the machine reports.
+- Score digital PCR counts directly, including samples where none or all of the partitions are positive.
+- Use it for any sample, such as sewage or a swab, and inside a model of your own.
 
 ## Installation
 
@@ -43,16 +43,30 @@ Pkg.instantiate()
 
 ## Getting started
 
-This version holds the package set-up, and loading it defines no functions.
+The [tutorial](https://polymerasechainreaction.epiaware.org/dev/tutorials/digital-pcr/) shows what a count says about the amount.
+
+Digital PCR splits a sample into thousands of tiny partitions, and reports how many held any virus.
+`digital_pcr` gives the distribution of that number, from the copies in each microlitre.
 
 ```julia
-using PolymeraseChainReaction
+using PolymeraseChainReaction, Distributions
+
+# 100 copies per microlitre, in 20,000 partitions of 0.00085 microlitres.
+positives = digital_pcr(100; partitions = 20_000, volume = 0.00085)
+
+mean(positives)                      # 1,630 positive partitions expected
+quantile.(positives, (0.05, 0.95))   # (1566, 1694)
+rand(positives)                      # a made-up count
+logpdf(positives, 1_620)             # the score of a real one
 ```
+
+The number of partitions and their volume come from the machine.
 
 ## Related packages
 
 - [EpiSewer](https://github.com/adrian-lison/EpiSewer) by Adrian Lison and colleagues models PCR measurements of wastewater in R, and [EpiSewer.jl](https://github.com/seabbs/EpiSewer.jl) is its Julia port.
-- [CensoredDistributions.jl](https://censoreddistributions.epiaware.org/stable/) supplies censored distributions.
+- Wastewater.jl relates infections to the copies of virus in sewage.
+- [CensoredDistributions.jl](https://censoreddistributions.epiaware.org/stable/) handles readings that were rounded or cut off.
 
 ## Where to learn more
 
