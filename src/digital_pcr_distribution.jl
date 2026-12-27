@@ -75,13 +75,13 @@ end
 
 # These choose by the copies, and a compiled ReverseDiff tape would keep the
 # choice made where it was recorded.
-Distributions.cdf(d::DigitalPCR, k::Real) = forward_differentiated(_cdf, d, k)
-Distributions.ccdf(d::DigitalPCR, k::Real) = forward_differentiated(_ccdf, d, k)
+Distributions.cdf(d::DigitalPCR, k::Real) = _on_replay(_cdf, d, k)
+Distributions.ccdf(d::DigitalPCR, k::Real) = _on_replay(_ccdf, d, k)
 function Distributions.logcdf(d::DigitalPCR, k::Real)
-    return forward_differentiated(_logcdf, d, k)
+    return _on_replay(_logcdf, d, k)
 end
 function Distributions.logccdf(d::DigitalPCR, k::Real)
-    return forward_differentiated(_logccdf, d, k)
+    return _on_replay(_logccdf, d, k)
 end
 function EpiAwareADTools.map_params(f, d::DigitalPCR)
     return DigitalPCR(f(d.concentration), d.partitions, f(d.volume))
