@@ -12,7 +12,7 @@ using DifferentiationInterface: DifferentiationInterface, Constant
 import DifferentiationInterfaceTest as DIT
 import ForwardDiff, ReverseDiff, Enzyme, Mooncake
 using CensoredDistributions: interval_censored
-using Distributions: LogNormal, censored, logpdf, truncated
+using Distributions: Gamma, LogNormal, censored, logpdf, truncated
 using PolymeraseChainReaction: detection, digital_pcr, digital_pcr_cv,
     measured_concentration, standard_curve
 
@@ -92,6 +92,15 @@ function _missed_samples(θ, samples)
             )
         ) for x in concentrations
     ]
+    return sum(logpdf.(ds, samples))
+end
+
+# The same samples in one broadcast, with the family written out.
+function _missed_broadcast(θ, samples)
+    concentrations = [exp(θ[1] + θ[2] * t) for t in eachindex(samples)]
+    ds = measured_concentration.(
+        Gamma, concentrations, detection(exp(θ[4])); cv = exp(θ[3])
+    )
     return sum(logpdf.(ds, samples))
 end
 
@@ -192,6 +201,11 @@ function scenarios(; with_reference::Bool = false, category::Symbol = :marginal)
             _missed_samples, [log(20.0), 0.4, log(0.3), log(50.0)],
             Constant([0.0, 48.0, 0.0, 110.0]);
             name = "missed samples, every parameter", with_reference
+        ),
+        _scenario(
+            _missed_broadcast, [log(20.0), 0.4, log(0.3), log(50.0)],
+            Constant([0.0, 48.0, 0.0, 110.0]);
+            name = "missed samples in one broadcast", with_reference
         )
     )
     # The first and third samples are at their limits.
