@@ -16,7 +16,7 @@ using CairoMakie, AlgebraOfGraphics, DataFramesMeta
 partitions = 20_000
 volume = 0.00085      # microlitres in each partition
 concentrations = exp10.(0:0.05:4.5)
-counts = digital_pcr.(concentrations; partitions, volume)
+counts = digital_pcr.(concentrations, partitions; volume)
 draw(
     data(DataFrame(copies = concentrations, positives = mean.(counts))) *
         mapping(:copies, :positives) * visual(Lines, linewidth = 2);
@@ -36,7 +36,7 @@ draw(
 
 fine = exp10.(-1:0.002:4)
 function relative_score(count)
-    scores = logpdf.(digital_pcr.(fine; partitions, volume), count)
+    scores = logpdf.(digital_pcr.(fine, partitions; volume), count)
     return exp.(scores .- maximum(scores))
 end
 score_df = vcat(
@@ -69,7 +69,7 @@ draw(
 
 in_sample = 5_000.0     # copies per microlitre
 dilution = 1 / 50       # one part of sample in 50
-positives = digital_pcr(in_sample * dilution; partitions, volume)
+positives = digital_pcr(in_sample * dilution, partitions; volume)
 quantile.(positives, (0.05, 0.95))
 
 # The sample holds 5,000 copies per microlitre, where the count has almost levelled off.

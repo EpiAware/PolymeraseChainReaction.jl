@@ -9,7 +9,7 @@ This page is for a first look at the package.
 using PolymeraseChainReaction, Distributions
 using AlgebraOfGraphics, CairoMakie
 
-positives = digital_pcr(100; partitions = 20_000, volume = 0.00085)
+positives = digital_pcr(100, 20_000; volume = 0.00085)
 count = 1_450:1_810
 probability = pdf.(positives, count)
 draw(
@@ -20,6 +20,20 @@ draw(
 ```
 
 Nine in ten counts fall within about 65 of the expected 1,630, by chance alone.
+
+When the laboratory reports only a concentration, `measured_concentration` gives its distribution.
+
+```@example first
+concentration = 50:0.5:150
+density = pdf.(measured_concentration(100; cv = 0.1), concentration)
+draw(
+    data((; concentration, density)) * mapping(:concentration, :density) *
+        visual(Lines);
+    axis = (xlabel = "Reported concentration", ylabel = "Density", height = 250)
+)
+```
+
+With an error of 10%, a sample at 100 copies is mostly reported as between 80 and 120.
 
 ## Tutorials
 

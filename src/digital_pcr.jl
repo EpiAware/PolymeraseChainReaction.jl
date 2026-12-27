@@ -23,14 +23,9 @@ Every partition has the same volume, and a copy is always detected.
 
 The concentration is that of the liquid in the partitions.
 Multiply in any dilution between the sample and that liquid yourself.
-Broadcast over a series, as in `digital_pcr.(concentrations; partitions,
-volume)`.
-Julia does not broadcast over keywords, so when `partitions` differs between
-samples write
-
-```julia
-[digital_pcr(c; partitions = n, volume) for (c, n) in zip(concentrations, ns)]
-```
+Broadcast over a series, as in
+`digital_pcr.(concentrations, partitions; volume)`, with one number of
+partitions or one for each sample.
 
 Scoring the positive partitions follows EpiSewer by Adrian Lison and
 colleagues (Lison et al., 2026,
@@ -40,10 +35,10 @@ colleagues (Lison et al., 2026,
 
 - `concentration`: the expected copies per microlitre in the partitions, 0 or
   more.
+- `partitions`: the number of partitions the machine could read.
 
 # Keyword Arguments
 
-- `partitions`: the number of partitions the machine could read.
 - `volume`: the volume of one partition in microlitres, given by the maker of
   the machine, such as 0.00085.
 
@@ -57,7 +52,7 @@ colleagues (Lison et al., 2026,
 ```jldoctest
 julia> using Distributions
 
-julia> positives = digital_pcr(100; partitions = 20_000, volume = 0.00085);
+julia> positives = digital_pcr(100, 20_000; volume = 0.00085);
 
 julia> round(mean(positives))
 1630.0
@@ -72,7 +67,7 @@ julia> logpdf(positives, 1_620) ≈
 true
 ```
 """
-function digital_pcr(concentration; partitions, volume)
+function digital_pcr(concentration, partitions; volume)
     _check_digital_pcr(concentration, partitions, volume)
     empty = Binomial(partitions, exp(-concentration * volume))
     return -1 * empty + partitions
@@ -87,7 +82,8 @@ function _check_digital_pcr(concentration, partitions, volume)
     )
     partitions > 0 || throw(
         ArgumentError(
-            "partitions must be above 0, such as partitions = 20_000"
+            "partitions must be above 0, as in " *
+                "digital_pcr(100, 20_000; volume = 0.00085)"
         )
     )
     (volume > 0 && isfinite(volume)) || throw(

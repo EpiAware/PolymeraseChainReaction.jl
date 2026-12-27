@@ -3,10 +3,11 @@
 @setup_workload begin
     concentrations = [5.0, 100.0]
     @compile_workload begin
-        positives = digital_pcr.(
-            concentrations; partitions = 20_000, volume = 0.00085
-        )
+        positives = digital_pcr.(concentrations, 20_000; volume = 0.00085)
         counts = rand.(positives)
         sum(logpdf.(positives, counts))
+        seen = measured_concentration.(concentrations, 10.0; cv = 0.3)
+        samples = rand.(seen)
+        sum(logpdf.(seen, samples))
     end
 end
