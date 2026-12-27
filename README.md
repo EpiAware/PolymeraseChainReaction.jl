@@ -14,9 +14,9 @@ PolymeraseChainReaction is a Julia package for laboratory measurements made by p
 
 ## Why PolymeraseChainReaction?
 
-- Turn the amount in a sample into the distribution of what the machine reports.
-- Score digital PCR counts directly, including samples where none or all of the partitions are positive.
-- Use it for any sample, such as sewage or a swab, and inside a model of your own.
+- A machine reports a count of partitions, and the concentration of the target has to be worked out from it.
+- Samples with no positive partitions, or with all of them positive, still say something, and are often dropped.
+- Sewage, clinical and other studies all need this step, so it is here as an ordinary Distributions.jl distribution to use in a model of your own.
 
 ## Installation
 
@@ -43,30 +43,54 @@ Pkg.instantiate()
 
 ## Getting started
 
-The [tutorial](https://polymerasechainreaction.epiaware.org/dev/tutorials/digital-pcr/) shows what a count says about the amount.
+The [tutorial](https://polymerasechainreaction.epiaware.org/dev/tutorials/digital-pcr/) shows what a count says about the concentration.
 
-Digital PCR splits a sample into thousands of tiny partitions, and reports how many held any virus.
-`digital_pcr` gives the distribution of that number, from the copies in each microlitre.
+Digital PCR splits a sample into thousands of tiny partitions, and reports how many held any of the target, the genetic material that the laboratory looks for.
+`digital_pcr` gives the distribution of that number, from the concentration in copies per microlitre.
 
 ```julia
 using PolymeraseChainReaction, Distributions
+using AlgebraOfGraphics, CairoMakie
 
 # 100 copies per microlitre, in 20,000 partitions of 0.00085 microlitres.
-positives = digital_pcr(100; partitions = 20_000, volume = 0.00085)
+positives = digital_pcr(100, 20_000; volume = 0.00085)
+quantile.(positives, (0.05, 0.95))   # 90% of counts are from 1566 to 1694
+logpdf(positives, 1_620)             # how well a count of 1,620 fits
 
-mean(positives)                      # 1,630 positive partitions expected
-quantile.(positives, (0.05, 0.95))   # (1566, 1694)
-rand(positives)                      # a made-up count
-logpdf(positives, 1_620)             # the score of a real one
+concentration = exp10.(0:0.05:4.5)
+counts = digital_pcr.(concentration, 20_000; volume = 0.00085)
+expected = mean.(counts)
+draw(
+    data((; concentration, expected)) * mapping(:concentration, :expected) *
+        visual(Lines);
+    axis = (
+        xlabel = "Copies per microlitre", ylabel = "Expected positives",
+        xscale = log10, height = 250,
+    )
+)
 ```
 
+![Expected positive partitions](docs/src/assets/readme-positives.png)
+
+The count rises with the concentration until almost every partition is positive.
+Beyond that it says little about the concentration, and the sample should be diluted.
 The number of partitions and their volume come from the machine.
+`positives` prints as `20000 + -1 * Binomial(20000, 0.9185...)`, because it counts the empty partitions and takes the rest as positive, which stays exact when almost none are empty.
+
+When the laboratory reports a concentration and no counts, use `measured_concentration`.
+It takes the size of the error, and the lowest concentration that is reported:
+
+```julia
+seen = measured_concentration(5.0e4, 4.0e4; cv = 0.3)   # a 30% error, limit 40,000
+logpdf(seen, 4.0e4)                                     # a sample below the limit
+```
 
 ## Related packages
 
 - [EpiSewer](https://github.com/adrian-lison/EpiSewer) by Adrian Lison and colleagues models PCR measurements of wastewater in R, and [EpiSewer.jl](https://github.com/seabbs/EpiSewer.jl) is its Julia port.
-- Wastewater.jl relates infections to the copies of virus in sewage.
-- [CensoredDistributions.jl](https://censoreddistributions.epiaware.org/stable/) handles readings that were rounded or cut off.
+- Wastewater.jl relates infections to the concentration of a target in sewage.
+- [ReparameterisedDistributions.jl](https://reparameteriseddistributions.epiaware.org/stable/) builds the error in a concentration from its mean and spread.
+- [CensoredDistributions.jl](https://censoreddistributions.epiaware.org/stable/) handles measurements that were rounded or cut off.
 
 ## Where to learn more
 

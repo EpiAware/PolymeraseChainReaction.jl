@@ -11,8 +11,9 @@ using ADTypes: AutoForwardDiff, AutoReverseDiff, AutoEnzyme, AutoMooncake,
 using DifferentiationInterface: DifferentiationInterface, Constant
 import DifferentiationInterfaceTest as DIT
 import ForwardDiff, ReverseDiff, Enzyme, Mooncake
-using Distributions: logpdf
-using PolymeraseChainReaction: digital_pcr
+using CensoredDistributions: interval_censored
+using Distributions: LogNormal, censored, logpdf, truncated
+using PolymeraseChainReaction: digital_pcr, measured_concentration
 
 export scenarios, backends, broken_scenario_names,
     backend_broken_scenarios, backend_skip_scenarios, reference_skip_scenarios
@@ -39,16 +40,46 @@ const PARTITIONS = 20_000
 # log starting concentration, the growth and the log volume fitted at once.
 function _every_parameter(θ, counts)
     concentrations = [exp(θ[1] + θ[2] * t) for t in eachindex(counts)]
-    positives = digital_pcr.(
-        concentrations; partitions = PARTITIONS, volume = exp(θ[3])
-    )
+    positives = digital_pcr.(concentrations, PARTITIONS; volume = exp(θ[3]))
     return sum(logpdf.(positives, counts))
 end
 
 # The log density of one count in the log copies per partition.
 function _one_count(θ, count)
-    positives = digital_pcr(exp(θ[1]); partitions = PARTITIONS, volume = 1.0)
+    positives = digital_pcr(exp(θ[1]), PARTITIONS; volume = 1.0)
     return logpdf(positives, count)
+end
+
+# The log density of concentrations that grow steadily, each with its own
+# limit, in the log starting concentration, the growth and the log error.
+function _limited_samples(θ, log_samples, log_limits)
+    concentrations = [exp(θ[1] + θ[2] * t) for t in eachindex(log_samples)]
+    seen = measured_concentration.(
+        concentrations, exp.(log_limits); cv = exp(θ[3])
+    )
+    return sum(logpdf.(seen, exp.(log_samples)))
+end
+
+# The same with log-normal error.
+function _limited_lognormal(θ, log_samples, log_limits)
+    concentrations = [exp(θ[1] + θ[2] * t) for t in eachindex(log_samples)]
+    seen = measured_concentration.(
+        LogNormal, concentrations, exp.(log_limits); cv = exp(θ[3])
+    )
+    return sum(logpdf.(seen, exp.(log_samples)))
+end
+
+# One sample from a distribution cut off above.
+function _truncated_sample(θ, log_sample, log_upper)
+    d = measured_concentration(exp(θ[1]); cv = exp(θ[2]))
+    return logpdf(truncated(d; upper = exp(log_upper)), exp(log_sample))
+end
+
+# One sample rounded to whole units, with a limit applied after rounding.
+function _rounded_sample(θ, log_sample)
+    d = measured_concentration(exp(θ[1]); cv = exp(θ[2]))
+    rounded = censored(interval_censored(d, 1.0); lower = 2.0)
+    return logpdf(rounded, exp(log_sample))
 end
 
 @doc raw"""
@@ -56,7 +87,7 @@ end
 
 The AD gradient scenarios. Each is a `DIT.Scenario{:gradient, :out}` whose
 `res1` carries a ForwardDiff reference when `with_reference = true`. The
-counts are `Constant` contexts.
+counts, samples and limits are `Constant` contexts.
 """
 function scenarios(; with_reference::Bool = false, category::Symbol = :marginal)
     out = DIT.Scenario{:gradient, :out}[]
@@ -66,7 +97,7 @@ function scenarios(; with_reference::Bool = false, category::Symbol = :marginal)
         _scenario(
             _every_parameter, [log(50.0), 0.3, log(0.00085)],
             Constant([1_100, 1_500, 2_000, 0]);
-            name = "every parameter", with_reference
+            name = "digital PCR, every parameter", with_reference
         )
     )
     # From nearly all partitions empty to nearly all positive, with none and
@@ -84,6 +115,29 @@ function scenarios(; with_reference::Bool = false, category::Symbol = :marginal)
             )
         )
     end
+    # The first and third samples are at their limits.
+    samples = Constant(log.([25.0, 31.0, 40.0, 60.0]))
+    limits = Constant(log.([25.0, 25.0, 40.0, 40.0]))
+    push!(
+        out,
+        _scenario(
+            _limited_samples, [log(20.0), 0.2, log(0.4)], samples, limits;
+            name = "concentration, every parameter", with_reference
+        ),
+        _scenario(
+            _limited_lognormal, [log(20.0), 0.2, log(0.4)], samples, limits;
+            name = "log-normal concentration", with_reference
+        ),
+        _scenario(
+            _truncated_sample, [log(5.0), log(0.3)], Constant(log(6.0)),
+            Constant(log(9.0)); name = "truncated concentration",
+            with_reference
+        ),
+        _scenario(
+            _rounded_sample, [log(5.0), log(0.3)], Constant(log(6.0));
+            name = "rounded concentration with a limit", with_reference
+        )
+    )
     return out
 end
 

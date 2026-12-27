@@ -2,7 +2,8 @@
 Build the distribution of the number of positive partitions in digital PCR.
 
 Digital PCR splits a sample into many small partitions and reports how many
-turned positive, meaning that they held at least one copy.
+turned positive, meaning that they held at least one copy of the target, the
+genetic material that the laboratory looks for.
 With ``c`` copies per microlitre and partitions of ``v`` microlitres, the
 copies in one partition are Poisson with mean ``c v``, so a partition stays
 empty with probability ``e^{-c v}``.
@@ -17,19 +18,14 @@ from Distributions.
 This is the same distribution as `Binomial(partitions, 1 - exp(-c * v))`, and
 keeps its accuracy when nearly every partition is positive.
 Above about 700 copies in each partition the chance of an empty one is too
-small for the computer to hold, and counts it as 0.
+small for the computer to hold, so it is counted as 0.
 Every partition has the same volume, and a copy is always detected.
 
 The concentration is that of the liquid in the partitions.
 Multiply in any dilution between the sample and that liquid yourself.
-Broadcast over a series, as in `digital_pcr.(concentrations; partitions,
-volume)`.
-Julia does not broadcast over keywords, so when `partitions` differs between
-samples write
-
-```julia
-[digital_pcr(c; partitions = n, volume) for (c, n) in zip(concentrations, ns)]
-```
+Broadcast over a series, as in
+`digital_pcr.(concentrations, partitions; volume)`, with one number of
+partitions or one for each sample.
 
 Scoring the positive partitions follows EpiSewer by Adrian Lison and
 colleagues (Lison et al., 2026,
@@ -39,10 +35,10 @@ colleagues (Lison et al., 2026,
 
 - `concentration`: the expected copies per microlitre in the partitions, 0 or
   more.
+- `partitions`: the number of partitions the machine could read.
 
 # Keyword Arguments
 
-- `partitions`: the number of partitions the machine could read.
 - `volume`: the volume of one partition in microlitres, given by the maker of
   the machine, such as 0.00085.
 
@@ -56,7 +52,7 @@ colleagues (Lison et al., 2026,
 ```jldoctest
 julia> using Distributions
 
-julia> positives = digital_pcr(100; partitions = 20_000, volume = 0.00085);
+julia> positives = digital_pcr(100, 20_000; volume = 0.00085);
 
 julia> round(mean(positives))
 1630.0
@@ -71,7 +67,7 @@ julia> logpdf(positives, 1_620) ≈
 true
 ```
 """
-function digital_pcr(concentration; partitions, volume)
+function digital_pcr(concentration, partitions; volume)
     _check_digital_pcr(concentration, partitions, volume)
     empty = Binomial(partitions, exp(-concentration * volume))
     return -1 * empty + partitions
@@ -86,7 +82,8 @@ function _check_digital_pcr(concentration, partitions, volume)
     )
     partitions > 0 || throw(
         ArgumentError(
-            "partitions must be above 0, such as partitions = 20_000"
+            "partitions must be above 0, as in " *
+                "digital_pcr(100, 20_000; volume = 0.00085)"
         )
     )
     (volume > 0 && isfinite(volume)) || throw(
