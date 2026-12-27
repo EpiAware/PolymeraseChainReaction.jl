@@ -47,13 +47,19 @@ true
 ```
 """
 function unless_empty(dist::Distributions.Censored, copies)
+    _check_unless_empty(dist, copies)
+    return UnlessEmpty(dist, copies)
+end
+
+# Out of line, as Mooncake is far slower over a broadcast with these inside.
+@noinline function _check_unless_empty(dist, copies)
     isnothing(dist.lower) == isnothing(dist.upper) && throw(
         ArgumentError("unless_empty needs a dist censored at one end only")
     )
     copies >= 0 || throw(
         ArgumentError("the expected number of copies must be 0 or more")
     )
-    return UnlessEmpty(dist, copies)
+    return nothing
 end
 
 _limit(d::UnlessEmpty) = _limit(d.dist)
