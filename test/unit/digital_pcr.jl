@@ -43,6 +43,19 @@ end
     end
 end
 
+@testitem "a cut-off has a gradient when copies are many" begin
+    using Distributions, ForwardDiff
+
+    # Distributions finds the chance of less than the cut-off through an
+    # internal function, for which the package has a method of its own. This
+    # fails if that function goes. Above 99 copies the truncated density of
+    # one more than the cut-off falls with the copies at a slope of -1.
+    f(c) = logpdf(
+        truncated(digital_pcr(c, 20_000; volume = 1.0); lower = 19_998), 19_999
+    )
+    @test ForwardDiff.derivative(f, 101.0) ≈ -1 rtol = 1.0e-4
+end
+
 @testitem "digital_pcr prints as the call that builds it" begin
     d = digital_pcr(100, 20_000; volume = 0.00085)
     @test repr(d) == "digital_pcr(100, 20000; volume = 0.00085)"

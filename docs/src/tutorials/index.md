@@ -38,6 +38,7 @@ With an error of 10%, a sample at 100 copies is mostly reported as between 80 an
 ## Tutorials
 
 - [Digital PCR](@ref digital-pcr) shows what a count says about the concentration.
+- [Ct values](@ref standard-curve) covers quantitative PCR, and reactions that give no signal.
 
 ## Learning more
 

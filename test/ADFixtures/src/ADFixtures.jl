@@ -13,7 +13,8 @@ import DifferentiationInterfaceTest as DIT
 import ForwardDiff, ReverseDiff, Enzyme, Mooncake
 using CensoredDistributions: interval_censored
 using Distributions: LogNormal, censored, logpdf, truncated
-using PolymeraseChainReaction: digital_pcr, measured_concentration
+using PolymeraseChainReaction: detection, digital_pcr, digital_pcr_cv,
+    measured_concentration, standard_curve
 
 export scenarios, backends, broken_scenario_names,
     backend_broken_scenarios, backend_skip_scenarios, reference_skip_scenarios,
@@ -61,6 +62,37 @@ function _limit_and_cut(θ, limit)
     positives = digital_pcr(exp(θ[1]), PARTITIONS; volume = 1.0)
     return logpdf(censored(positives; lower = limit), limit) +
         logpdf(truncated(positives; lower = limit), limit + 1)
+end
+
+# The log density of Ct values from a dilution series with known copies, with
+# the curve and the copies in one unknown sample fitted at once. The third
+# and last reactions gave no signal.
+function _curve(θ, log_copies, cts)
+    copies = [exp.(log_copies); exp(θ[4])]
+    ds = standard_curve.(
+        copies; intercept = θ[1], slope = -exp(θ[2]), sd = exp(θ[3])
+    )
+    return sum(logpdf.(ds, cts))
+end
+
+# The log density of no signal in the copies, which may be 0.
+_no_signal(θ, ct) =
+    logpdf(standard_curve(θ[1]; intercept = 38.0, sd = 0.3), ct)
+
+# The log density of concentrations of which some were missed, with the
+# starting concentration, the growth, the error before the machine and the
+# limit fitted at once.
+function _missed_samples(θ, samples)
+    concentrations = [exp(θ[1] + θ[2] * t) for t in eachindex(samples)]
+    limit = detection(exp(θ[4]))
+    ds = [
+        measured_concentration(
+            x, limit; cv = digital_pcr_cv(
+                x, PARTITIONS; volume = 0.00085, cv = exp(θ[3])
+            )
+        ) for x in concentrations
+    ]
+    return sum(logpdf.(ds, samples))
 end
 
 # The log density of concentrations that grow steadily, each with its own
@@ -142,6 +174,24 @@ function scenarios(; with_reference::Bool = false, category::Symbol = :marginal)
         _scenario(
             _limit_and_cut, [log(9.0)], Constant(19_995);
             name = "limit with many copies", with_reference
+        )
+    )
+    push!(
+        out,
+        _scenario(
+            _curve, [38.0, log(3.3), log(0.3), log(1.5)],
+            Constant(log.([1.0e4, 100.0, 1.0, 5.0])),
+            Constant([24.8, 31.2, 40.0, 35.9, 40.0]);
+            name = "standard curve, every parameter", with_reference
+        ),
+        _scenario(
+            _no_signal, [0.0], Constant(40.0); name = "no copies, no signal",
+            with_reference
+        ),
+        _scenario(
+            _missed_samples, [log(20.0), 0.4, log(0.3), log(50.0)],
+            Constant([0.0, 48.0, 0.0, 110.0]);
+            name = "missed samples, every parameter", with_reference
         )
     )
     # The first and third samples are at their limits.
@@ -226,13 +276,17 @@ Scenarios whose ForwardDiff reference is not cross-checked against finite
 differences (non-smooth ones), as `name => reason`.
 """
 reference_skip_scenarios() = Dict(
-    "no copies" => "a finite difference at 0 needs a negative concentration"
+    "no copies" => "a finite difference at 0 needs a negative concentration",
+    "no copies, no signal" => "a finite difference at 0 needs negative copies"
 )
 
 @doc raw"""
 Where a compiled tape is replayed for the scenarios whose parameter cannot be
 negative.
 """
-replay_points() = Dict("no copies" => [[0.5], [3.0]])
+replay_points() = Dict(
+    "no copies" => [[0.5], [3.0]],
+    "no copies, no signal" => [[0.5], [30.0]]
+)
 
 end # module ADFixtures

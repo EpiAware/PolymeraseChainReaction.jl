@@ -38,7 +38,11 @@ colleagues (Lison et al., 2026,
 - `family`: a family that `reparameterise` can build from a `mean` and an
   `sd`, such as `Gamma`, the default, or `LogNormal`.
 - `concentration`: the concentration in the sample, above 0.
-- `limit`: the lowest concentration the laboratory reports, 0 or more.
+- `limit`: the lowest concentration the laboratory reports, 0 or more, or a
+  [`detection`](@ref) for a chance of detection that rises with the
+  concentration.
+  A sample that is missed is then reported as 0, and `cv` is the error of the
+  samples that are detected.
 
 # Keyword Arguments
 
