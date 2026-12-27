@@ -91,13 +91,13 @@ end
 # `logaddexp` chooses by size, and a compiled ReverseDiff tape would keep the
 # choice made where it was recorded.
 function Distributions.logpdf(d::UnlessEmpty, x::Real)
-    return forward_differentiated(_logpdf, d, x)
+    return _on_replay(_logpdf, d, x)
 end
 function Distributions.logcdf(d::UnlessEmpty, x::Real)
-    return forward_differentiated(_logcdf, d, x)
+    return _on_replay(_logcdf, d, x)
 end
 function Distributions.logccdf(d::UnlessEmpty, x::Real)
-    return forward_differentiated(_logccdf, d, x)
+    return _on_replay(_logccdf, d, x)
 end
 Distributions.pdf(d::UnlessEmpty, x::Real) = exp(logpdf(d, x))
 Distributions.cdf(d::UnlessEmpty, x::Real) = exp(logcdf(d, x))

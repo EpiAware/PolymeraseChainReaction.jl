@@ -36,6 +36,7 @@ include("docstrings.jl")
 export detection, digital_pcr, measured_concentration, standard_curve
 public digital_pcr_cv, unless_empty
 
+include("on_replay.jl")
 include("digital_pcr_distribution.jl")
 include("digital_pcr.jl")
 include("measured_concentration.jl")
