@@ -69,8 +69,7 @@ function detection(limit; probability = 0.95)
     return Detection(-log1p(-probability) / limit)
 end
 
-# One for a whole series. Mooncake is far slower with a `Ref` here.
-Base.broadcastable(d::Detection) = (d,)
+Base.broadcastable(d::Detection) = Ref(d)
 
 function measured_concentration(
         family::Type{<:Distribution}, concentration, detected::Detection; cv
