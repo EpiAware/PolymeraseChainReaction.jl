@@ -25,7 +25,7 @@ When the laboratory reports only a concentration, `measured_concentration` gives
 
 ```@example first
 concentration = 50:0.5:150
-density = pdf.(measured_concentration(100; cv = 0.1), concentration)
+density = pdf.(measured_concentration(100, 0.1), concentration)
 draw(
     data((; concentration, density)) * mapping(:concentration, :density) *
         visual(Lines);

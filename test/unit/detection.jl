@@ -2,7 +2,7 @@
     using Distributions
 
     limit = detection(50.0; probability = 0.9)
-    missed(x) = pdf(measured_concentration(x, limit; cv = 0.3), 0)
+    missed(x) = pdf(measured_concentration(x, 0.3, limit), 0)
     @test missed(50.0) ≈ 0.1
     @test missed(100.0) ≈ 0.01
     @test missed(25.0) ≈ sqrt(0.1)
@@ -12,7 +12,7 @@ end
     using Distributions, QuadGK, StableRNGs
 
     for x in (10.0, 50.0, 400.0)
-        d = measured_concentration(x, detection(50.0); cv = 0.3)
+        d = measured_concentration(x, 0.3, detection(50.0))
         density(y) = pdf(d, y)
         ends = (1.0e-9, x, 10x, 60x + 400)
         @test quadgk(density, ends...)[1] + pdf(d, 0) ≈ 1 atol = 1.0e-6
@@ -31,12 +31,12 @@ end
     using Distributions
 
     limit = detection(50.0)
-    ds = measured_concentration.([20.0, 80.0], limit; cv = 0.3)
+    ds = measured_concentration.([20.0, 80.0], 0.3, limit)
     @test isconcretetype(eltype(ds))
     @test logpdf(ds[1], 0) > logpdf(ds[2], 0)
-    d = measured_concentration(LogNormal, 20.0, limit; cv = 0.3)
+    d = measured_concentration(LogNormal, 20.0, 0.3, limit)
     @test logpdf(d, 0) ≈ logpdf(ds[1], 0)
-    f(x, limit) = logpdf(measured_concentration(x, limit; cv = 0.3), 30.0)
+    f(x, limit) = logpdf(measured_concentration(x, 0.3, limit), 30.0)
     @test @inferred(f(20.0, limit)) isa Float64
 end
 

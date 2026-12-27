@@ -85,13 +85,10 @@ _no_signal(θ, ct) =
 function _missed_samples(θ, samples)
     concentrations = [exp(θ[1] + θ[2] * t) for t in eachindex(samples)]
     limit = detection(exp(θ[4]))
-    ds = [
-        measured_concentration(
-            x, limit; cv = digital_pcr_cv(
-                x, PARTITIONS; volume = 0.00085, cv = exp(θ[3])
-            )
-        ) for x in concentrations
-    ]
+    cvs = digital_pcr_cv.(
+        concentrations, PARTITIONS; volume = 0.00085, cv = exp(θ[3])
+    )
+    ds = measured_concentration.(concentrations, cvs, limit)
     return sum(logpdf.(ds, samples))
 end
 
@@ -99,7 +96,7 @@ end
 function _missed_broadcast(θ, samples)
     concentrations = [exp(θ[1] + θ[2] * t) for t in eachindex(samples)]
     ds = measured_concentration.(
-        Gamma, concentrations, detection(exp(θ[4])); cv = exp(θ[3])
+        Gamma, concentrations, exp(θ[3]), detection(exp(θ[4]))
     )
     return sum(logpdf.(ds, samples))
 end
@@ -109,7 +106,7 @@ end
 function _limited_samples(θ, log_samples, log_limits)
     concentrations = [exp(θ[1] + θ[2] * t) for t in eachindex(log_samples)]
     seen = measured_concentration.(
-        concentrations, exp.(log_limits); cv = exp(θ[3])
+        concentrations, exp(θ[3]), exp.(log_limits)
     )
     return sum(logpdf.(seen, exp.(log_samples)))
 end
@@ -118,20 +115,20 @@ end
 function _limited_lognormal(θ, log_samples, log_limits)
     concentrations = [exp(θ[1] + θ[2] * t) for t in eachindex(log_samples)]
     seen = measured_concentration.(
-        LogNormal, concentrations, exp.(log_limits); cv = exp(θ[3])
+        LogNormal, concentrations, exp(θ[3]), exp.(log_limits)
     )
     return sum(logpdf.(seen, exp.(log_samples)))
 end
 
 # One sample from a distribution cut off above.
 function _truncated_sample(θ, log_sample, log_upper)
-    d = measured_concentration(exp(θ[1]); cv = exp(θ[2]))
+    d = measured_concentration(exp(θ[1]), exp(θ[2]))
     return logpdf(truncated(d; upper = exp(log_upper)), exp(log_sample))
 end
 
 # One sample rounded to whole units, with a limit applied after rounding.
 function _rounded_sample(θ, log_sample)
-    d = measured_concentration(exp(θ[1]); cv = exp(θ[2]))
+    d = measured_concentration(exp(θ[1]), exp(θ[2]))
     rounded = censored(interval_censored(d, 1.0); lower = 2.0)
     return logpdf(rounded, exp(log_sample))
 end

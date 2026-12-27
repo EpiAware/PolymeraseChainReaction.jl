@@ -47,7 +47,7 @@ For digital PCR, ``r`` is the number of partitions times their volume, and
 ```jldoctest
 julia> using Distributions
 
-julia> d = measured_concentration(50.0, detection(50.0); cv = 0.3);
+julia> d = measured_concentration(50.0, 0.3, detection(50.0));
 
 julia> round(pdf(d, 0); digits = 4)
 0.05
@@ -72,12 +72,14 @@ end
 Base.broadcastable(d::Detection) = Ref(d)
 
 function measured_concentration(
-        family::Type{<:Distribution}, concentration, detected::Detection; cv
+        family::Type{<:Distribution}, concentration, cv, detected::Detection;
+        keywords...
     )
+    _refuse_keywords(keywords)
     copies = detected.rate * concentration
     # The samples that are detected hold more than the average.
     mean = concentration / -expm1(-copies)
-    d = measured_concentration(family, mean; cv)
+    d = measured_concentration(family, mean, cv)
     return unless_empty(censored(d; lower = zero(mean)), copies)
 end
 
@@ -96,8 +98,8 @@ where the second term is the chance in the count and `cv` the error from
 everything before the machine.
 It is large when copies are few, and again when nearly every partition is
 positive.
-Give the result to [`measured_concentration`](@ref) as its `cv`, one sample at
-a time.
+Give the result to [`measured_concentration`](@ref) as its `cv`.
+Both broadcast, so each sample can have its own.
 The form follows EpiSewer by Adrian Lison and colleagues, which also averages
 the second term over the error before the machine.
 
