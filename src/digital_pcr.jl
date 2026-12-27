@@ -2,7 +2,8 @@
 Build the distribution of the number of positive partitions in digital PCR.
 
 Digital PCR splits a sample into many small partitions and reports how many
-turned positive, meaning that they held at least one copy.
+turned positive, meaning that they held at least one copy of the target, the
+genetic material that the laboratory looks for.
 With ``c`` copies per microlitre and partitions of ``v`` microlitres, the
 copies in one partition are Poisson with mean ``c v``, so a partition stays
 empty with probability ``e^{-c v}``.
@@ -17,7 +18,7 @@ from Distributions.
 This is the same distribution as `Binomial(partitions, 1 - exp(-c * v))`, and
 keeps its accuracy when nearly every partition is positive.
 Above about 700 copies in each partition the chance of an empty one is too
-small for the computer to hold, and counts it as 0.
+small for the computer to hold, so it is counted as 0.
 Every partition has the same volume, and a copy is always detected.
 
 The concentration is that of the liquid in the partitions.

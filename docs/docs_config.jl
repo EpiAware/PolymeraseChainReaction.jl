@@ -163,6 +163,7 @@ const LINKCHECK_IGNORE = Regex[]
 const INDEX_REWRITES = Pair{String, String}[
     "https://polymerasechainreaction.epiaware.org/dev/tutorials/digital-pcr/" =>
         "@ref digital-pcr",
+    "![Expected positive partitions](docs/src/assets/readme-positives.png)" => "",
 ]
 
 # Whether README ```julia blocks become runnable `@example readme` blocks on
