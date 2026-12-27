@@ -1,23 +1,52 @@
-@testitem "digital_pcr matches the formula in high precision" begin
-    using Distributions, SpecialFunctions
-
-    # The binomial log density in the copies per partition, in big floats.
-    n = 20_000
-    function truth(copies, k)
-        c = big(copies)
-        choose = loggamma(big(n + 1)) - loggamma(big(k + 1)) -
-            loggamma(big(n - k + 1))
-        some = k == 0 ? big(0.0) : k * log(-expm1(-c))
-        return Float64(choose + some - (n - k) * c)
+@testsnippet HighPrecision begin
+    # The binomial in the copies per partition, in big floats, from sums of
+    # logs.
+    const N = 20_000
+    const LOG_FACTORIAL = accumulate(+, [big(0.0); log.(big.(1:N))])
+    function log_mass(copies, k)
+        choose = LOG_FACTORIAL[N + 1] - LOG_FACTORIAL[k + 1] -
+            LOG_FACTORIAL[N - k + 1]
+        some = k == 0 ? big(0.0) : k * log(-expm1(-big(copies)))
+        return choose + some - (N - k) * big(copies)
     end
-    for copies in (1.0e-6, 1.0e-4, 0.08, 1.0, 25.0, 38.0, 100.0, 700.0)
-        d = digital_pcr(copies, n; volume = 1.0)
-        for k in (0, 1, 1_620, 19_999, n)
-            @test isapprox(
-                logpdf(d, k), truth(copies, k); rtol = 1.0e-9, atol = 1.0e-9
-            )
+    log_sum(copies, ks) = log(sum(exp(log_mass(copies, k)) for k in ks))
+    close(x, y) = isapprox(x, Float64(y); rtol = 1.0e-9, atol = 1.0e-9)
+end
+
+@testitem "the density is right from almost none to almost all" setup = [HighPrecision] begin
+    using Distributions
+
+    for copies in (1.0e-17, 1.0e-12, 1.0e-4, 0.08, 1.0, 38.0, 100.0, 800.0)
+        d = digital_pcr(copies, N; volume = 1.0)
+        for k in (0, 1, 1_620, 19_990, 19_999, N)
+            @test close(logpdf(d, k), log_mass(copies, k))
         end
     end
+end
+
+@testitem "limits and cut-offs are right at both ends" setup = [HighPrecision] begin
+    using Distributions
+
+    cases = (
+        (1.0e-12, 3), (1.0e-4, 3), (0.08, 1_500), (0.6, 9_000), (0.8, 11_000),
+        (9.0, 19_995), (38.0, 19_999), (101.0, 19_998), (729.0, 19_990),
+    )
+    for (copies, k) in cases
+        d = digital_pcr(copies, N; volume = 1.0)
+        low, high = log_sum(copies, 0:k), log_sum(copies, k:N)
+        @test close(logcdf(d, k), low)
+        @test close(cdf(d, k + 0.5), exp(low))
+        @test close(logpdf(censored(d; lower = k), k), low)
+        @test close(logpdf(censored(d; upper = k), k), high)
+        cut = truncated(d; lower = k)
+        @test close(logpdf(cut, k + 1), log_mass(copies, k + 1) - high)
+    end
+end
+
+@testitem "digital_pcr prints as the call that builds it" begin
+    d = digital_pcr(100, 20_000; volume = 0.00085)
+    @test repr(d) == "digital_pcr(100, 20000; volume = 0.00085)"
+    @test eval(Meta.parse(repr(d))) == d
 end
 
 @testitem "digital_pcr matches copies dropped into partitions" begin
@@ -50,6 +79,11 @@ end
     @test cdf(d, 1_620) ≈ cdf(same, 1_620)
     @test logpdf(d, -1) == -Inf
     @test logpdf(d, 20_001) == -Inf
+    @test logpdf(d, 1.5) == -Inf
+    @test pdf(d, 1_620) ≈ pdf(same, 1_620)
+    for f in (mean, var, mode, skewness, kurtosis, entropy)
+        @test f(d) ≈ f(same)
+    end
     cut = truncated(d; upper = 1_650)
     @test logpdf(cut, 1_620) ≈ logpdf(truncated(same; upper = 1_650), 1_620)
     low = censored(d; lower = 1_600)

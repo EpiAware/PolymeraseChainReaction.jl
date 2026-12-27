@@ -16,7 +16,8 @@ using Distributions: LogNormal, censored, logpdf, truncated
 using PolymeraseChainReaction: digital_pcr, measured_concentration
 
 export scenarios, backends, broken_scenario_names,
-    backend_broken_scenarios, backend_skip_scenarios, reference_skip_scenarios
+    backend_broken_scenarios, backend_skip_scenarios, reference_skip_scenarios,
+    replay_points
 
 # ForwardDiff reference gradient for a scenario function.
 function _reference(f, θ, contexts)
@@ -48,6 +49,18 @@ end
 function _one_count(θ, count)
     positives = digital_pcr(exp(θ[1]), PARTITIONS; volume = 1.0)
     return logpdf(positives, count)
+end
+
+# The log density of one count in the copies per partition, which may be 0.
+function _natural_scale(θ, count)
+    return logpdf(digital_pcr(θ[1], PARTITIONS; volume = 1.0), count)
+end
+
+# The log density of a count at a limit, and of one above a cut-off.
+function _limit_and_cut(θ, limit)
+    positives = digital_pcr(exp(θ[1]), PARTITIONS; volume = 1.0)
+    return logpdf(censored(positives; lower = limit), limit) +
+        logpdf(truncated(positives; lower = limit), limit + 1)
 end
 
 # The log density of concentrations that grow steadily, each with its own
@@ -104,7 +117,8 @@ function scenarios(; with_reference::Bool = false, category::Symbol = :marginal)
     # all of them positive.
     cases = (
         ("few copies", 1.0e-4, 1), ("none positive", 1.0e-4, 0),
-        ("many copies", 38.0, 19_999), ("all positive", 100.0, PARTITIONS),
+        ("many copies", 38.0, 19_999), ("all positive", 9.0, PARTITIONS),
+        ("some empty at high copies", 800.0, 19_990),
     )
     for (name, copies, count) in cases
         push!(
@@ -115,6 +129,21 @@ function scenarios(; with_reference::Bool = false, category::Symbol = :marginal)
             )
         )
     end
+    push!(
+        out,
+        _scenario(
+            _natural_scale, [0.0], Constant(0); name = "no copies",
+            with_reference
+        ),
+        _scenario(
+            _limit_and_cut, [log(2.0e-4)], Constant(3);
+            name = "limit with few copies", with_reference
+        ),
+        _scenario(
+            _limit_and_cut, [log(9.0)], Constant(19_995);
+            name = "limit with many copies", with_reference
+        )
+    )
     # The first and third samples are at their limits.
     samples = Constant(log.([25.0, 31.0, 40.0, 60.0]))
     limits = Constant(log.([25.0, 25.0, 40.0, 40.0]))
@@ -196,6 +225,14 @@ backend_skip_scenarios() = Dict{String, Dict{String, String}}()
 Scenarios whose ForwardDiff reference is not cross-checked against finite
 differences (non-smooth ones), as `name => reason`.
 """
-reference_skip_scenarios() = Dict{String, String}()
+reference_skip_scenarios() = Dict(
+    "no copies" => "a finite difference at 0 needs a negative concentration"
+)
+
+@doc raw"""
+Where a compiled tape is replayed for the scenarios whose parameter cannot be
+negative.
+"""
+replay_points() = Dict("no copies" => [[0.5], [3.0]])
 
 end # module ADFixtures
