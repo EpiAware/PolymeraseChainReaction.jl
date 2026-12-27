@@ -19,8 +19,8 @@ using Distributions: Distributions, Binomial, DiscreteUnivariateDistribution,
     logpdf, mean, mode, quantile, skewness, var
 using DocStringExtensions: @template, DOCSTRING, EXPORTS, IMPORTS,
     TYPEDEF, TYPEDFIELDS, TYPEDSIGNATURES
-using EpiAwareADTools: ccdf_ad_safe, cdf_ad_safe, logccdf_ad_safe,
-    logcdf_ad_safe
+using EpiAwareADTools: EpiAwareADTools, ccdf_ad_safe, cdf_ad_safe,
+    forward_differentiated, logccdf_ad_safe, logcdf_ad_safe
 using PrecompileTools: @compile_workload, @setup_workload
 using Random: AbstractRNG
 using ReparameterisedDistributions: reparameterise

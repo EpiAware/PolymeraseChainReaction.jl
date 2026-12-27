@@ -56,21 +56,35 @@ function _tail(d::DigitalPCR, below, above, k)
     _mostly_empty(d) && return below(_positive(d), k)
     return above(_empty(d), d.partitions - floor(k) - 1)
 end
-function Distributions.cdf(d::DigitalPCR, k::Real)
+function _cdf(d::DigitalPCR, k)
     _full(d, k) && return exp(logpdf(d, floor(k)))
     return _tail(d, cdf_ad_safe, ccdf_ad_safe, k)
 end
-function Distributions.ccdf(d::DigitalPCR, k::Real)
+function _ccdf(d::DigitalPCR, k)
     _full(d, k) && return -expm1(logpdf(d, floor(k)))
     return _tail(d, ccdf_ad_safe, cdf_ad_safe, k)
 end
-function Distributions.logcdf(d::DigitalPCR, k::Real)
+function _logcdf(d::DigitalPCR, k)
     _full(d, k) && return logpdf(d, floor(k))
     return _tail(d, logcdf_ad_safe, logccdf_ad_safe, k)
 end
-function Distributions.logccdf(d::DigitalPCR, k::Real)
+function _logccdf(d::DigitalPCR, k)
     _full(d, k) && return log1p(-exp(logpdf(d, floor(k))))
     return _tail(d, logccdf_ad_safe, logcdf_ad_safe, k)
+end
+
+# These choose by the copies, and a compiled ReverseDiff tape would keep the
+# choice made where it was recorded.
+Distributions.cdf(d::DigitalPCR, k::Real) = forward_differentiated(_cdf, d, k)
+Distributions.ccdf(d::DigitalPCR, k::Real) = forward_differentiated(_ccdf, d, k)
+function Distributions.logcdf(d::DigitalPCR, k::Real)
+    return forward_differentiated(_logcdf, d, k)
+end
+function Distributions.logccdf(d::DigitalPCR, k::Real)
+    return forward_differentiated(_logccdf, d, k)
+end
+function EpiAwareADTools.map_params(f, d::DigitalPCR)
+    return DigitalPCR(f(d.concentration), d.partitions, f(d.volume))
 end
 
 # `truncated` and `censored` ask for the chance of less than `x`. Distributions
