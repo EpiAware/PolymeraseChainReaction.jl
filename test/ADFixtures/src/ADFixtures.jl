@@ -1,15 +1,9 @@
 # PACKAGE-OWNED — scaffold writes this once and never overwrites it.
 #
-# Minimal AD-fixture registry implementing the EpiAwarePackageTools
-# `ADRegistry` contract: scenarios (each with a ForwardDiff reference), a
-# backend list, and broken/skip bookkeeping, consumed by the shared harness
-# (`test/ad/setup.jl`). Replace the placeholder scenario with the package's
-# own differentiable log densities and add the backends it supports.
-#
-# If the package's log densities use EpiAwareADTools' AD-safe hooks
-# (`cdf_ad_safe`, `primal`, ...), add scenarios here that exercise those
-# paths so the per-backend matrix covers them. See
-# https://github.com/EpiAware/EpiAwareADTools.jl.
+# AD-fixture registry implementing the EpiAwarePackageTools `ADRegistry`
+# contract: scenarios (each with a ForwardDiff reference), a backend list,
+# and broken/skip bookkeeping, consumed by the shared harness
+# (`test/ad/setup.jl`). Each package log density gets one scenario here.
 module ADFixtures
 
 using ADTypes: AutoForwardDiff, AutoReverseDiff, AutoEnzyme, AutoMooncake,
@@ -17,7 +11,8 @@ using ADTypes: AutoForwardDiff, AutoReverseDiff, AutoEnzyme, AutoMooncake,
 using DifferentiationInterface: DifferentiationInterface, Constant
 import DifferentiationInterfaceTest as DIT
 import ForwardDiff, ReverseDiff, Enzyme, Mooncake
-using PolymeraseChainReaction
+using Distributions: logpdf
+using PolymeraseChainReaction: digital_pcr
 
 export scenarios, backends, broken_scenario_names,
     backend_broken_scenarios, backend_skip_scenarios, reference_skip_scenarios
@@ -29,29 +24,66 @@ function _reference(f, θ, contexts)
     )
 end
 
+# A scenario with its reference, when one is asked for.
+function _scenario(f, θ, contexts...; name, with_reference)
+    res1 = with_reference ? _reference(f, θ, contexts) : nothing
+    return DIT.Scenario{:gradient, :out}(f, θ, contexts...; name, res1)
+end
+
+const PARTITIONS = 20_000
+
+# Every input is on the log scale, so that the zeroed inputs some backends
+# prepare with are valid.
+
+# The log density of counts from concentrations that grow steadily, with the
+# log starting concentration, the growth and the log volume fitted at once.
+function _every_parameter(θ, counts)
+    concentrations = [exp(θ[1] + θ[2] * t) for t in eachindex(counts)]
+    positives = digital_pcr.(
+        concentrations; partitions = PARTITIONS, volume = exp(θ[3])
+    )
+    return sum(logpdf.(positives, counts))
+end
+
+# The log density of one count in the log copies per partition.
+function _one_count(θ, count)
+    positives = digital_pcr(exp(θ[1]); partitions = PARTITIONS, volume = 1.0)
+    return logpdf(positives, count)
+end
+
 @doc raw"""
     scenarios(; with_reference = false, category = :marginal)
 
 The AD gradient scenarios. Each is a `DIT.Scenario{:gradient, :out}` whose
-`res1` carries a ForwardDiff reference when `with_reference = true`. Replace the
-placeholder with the package's own differentiable log densities; group them by
-`category` if the package distinguishes scenario groups (e.g. `:marginal` vs
-`:latent`).
+`res1` carries a ForwardDiff reference when `with_reference = true`. The
+counts are `Constant` contexts.
 """
 function scenarios(; with_reference::Bool = false, category::Symbol = :marginal)
     out = DIT.Scenario{:gradient, :out}[]
-    # Placeholder: a plain differentiable function so the harness runs out of
-    # the box. Swap for a real log density, e.g.
-    #   f = (θ, obs) -> sum(x -> logpdf(SomeDist(θ...), x), obs)
-    θ = [1.0, 2.0]
-    f = θ -> sum(abs2, θ)
+    category === :marginal || return out
     push!(
         out,
-        DIT.Scenario{:gradient, :out}(
-            f, θ; name = "placeholder sum_squares",
-            res1 = with_reference ? _reference(f, θ, ()) : nothing
+        _scenario(
+            _every_parameter, [log(50.0), 0.3, log(0.00085)],
+            Constant([1_100, 1_500, 2_000, 0]);
+            name = "every parameter", with_reference
         )
     )
+    # From nearly all partitions empty to nearly all positive, with none and
+    # all of them positive.
+    cases = (
+        ("few copies", 1.0e-4, 1), ("none positive", 1.0e-4, 0),
+        ("many copies", 38.0, 19_999), ("all positive", 100.0, PARTITIONS),
+    )
+    for (name, copies, count) in cases
+        push!(
+            out,
+            _scenario(
+                _one_count, [log(copies)], Constant(count);
+                name, with_reference
+            )
+        )
+    end
     return out
 end
 
