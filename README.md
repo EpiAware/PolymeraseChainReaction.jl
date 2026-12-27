@@ -76,13 +76,15 @@ The count rises with the concentration until almost every partition is positive.
 Beyond that it says little about the concentration, and the sample should be diluted.
 The number of partitions and their volume come from the machine.
 
-When the laboratory reports a concentration and no counts, use `measured_concentration`.
-It takes the size of the error, and the lowest concentration that is reported:
+The other measurements work in the same way: give what is in the sample, and get the distribution of what is reported.
 
-```julia
-seen = measured_concentration(5.0e4, 4.0e4; cv = 0.3)   # a 30% error, limit 40,000
-logpdf(seen, 4.0e4)                                     # a sample below the limit
-```
+| The laboratory reports | Use |
+|:--|:--|
+| Positive partitions | `digital_pcr(concentration, partitions; volume)` |
+| Ct values from quantitative PCR (qPCR) | `standard_curve(copies; intercept, sd)` |
+| A concentration | `measured_concentration(concentration; cv)` |
+| A concentration, or the lowest one reported | `measured_concentration(concentration, limit; cv)` |
+| A concentration, or 0 when it is not detected | `measured_concentration(concentration, detection(limit); cv)` |
 
 ## Related packages
 

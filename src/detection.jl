@@ -1,0 +1,129 @@
+@doc raw"""
+A chance of detection that rises with the concentration; see
+[`detection`](@ref).
+"""
+struct Detection{R <: Real}
+    "The expected detectable copies for each unit of concentration."
+    rate::R
+end
+
+@doc raw"""
+Build a limit of detection at which a given share of samples is detected.
+
+A laboratory often states the lowest concentration that it detects 95% of the
+time.
+Below it a sample may still be detected, and above it one may be missed.
+Here a sample with concentration ``x`` is missed with probability
+``e^{-r x}``, the chance that it holds none of the copies that would be
+detected, with ``r`` set so that the share `probability` is detected at
+`limit`.
+
+Give the result to [`measured_concentration`](@ref) in place of a limit.
+That limit is the lowest value that is reported, and this one says how likely
+a sample is to be missed.
+
+The model is the one EpiSewer by Adrian Lison and colleagues uses (Lison et
+al., 2026,
+[doi:10.1038/s41467-026-75380-3](https://doi.org/10.1038/s41467-026-75380-3)).
+For digital PCR, ``r`` is the number of partitions times their volume, and
+[`digital_pcr`](@ref) scores the count itself.
+
+# Arguments
+
+- `limit`: the concentration at which `probability` of the samples are
+  detected, above 0.
+
+# Keyword Arguments
+
+- `probability`: the share of samples detected at `limit`, 0.95 by default.
+
+# Throws
+
+- `ArgumentError` when `limit` is not above 0 and finite, or `probability` is
+  not between 0 and 1.
+
+# Examples
+
+```jldoctest
+julia> using Distributions
+
+julia> d = measured_concentration(50.0, detection(50.0); cv = 0.3);
+
+julia> round(pdf(d, 0); digits = 4)
+0.05
+```
+"""
+function detection(limit; probability = 0.95)
+    (limit > 0 && isfinite(limit)) || throw(
+        ArgumentError(
+            "detection needs a limit above 0, the concentration at which " *
+                "most samples are detected"
+        )
+    )
+    0 < probability < 1 || throw(
+        ArgumentError(
+            "probability is the share detected at the limit, such as " *
+                "probability = 0.95"
+        )
+    )
+    return Detection(-log1p(-probability) / limit)
+end
+
+Base.broadcastable(d::Detection) = Ref(d)
+
+function measured_concentration(
+        family::Type{<:Distribution}, concentration, detected::Detection; cv
+    )
+    copies = detected.rate * concentration
+    # The samples that are detected hold more than the average.
+    mean = concentration / -expm1(-copies)
+    d = measured_concentration(family, mean; cv)
+    return unless_empty(censored(d; lower = zero(mean)), copies)
+end
+
+@doc raw"""
+Compute the error of a concentration worked out from a digital PCR count.
+
+When a laboratory reports the concentration and not the count of positive
+partitions, its coefficient of variation depends on the concentration.
+With ``n`` partitions and ``c`` copies in each it is
+
+```math
+\sqrt{\text{cv}^2 + \frac{e^c - 1}{n c^2}},
+```
+
+where the second term is the chance in the count and `cv` the error from
+everything before the machine.
+It is large when copies are few, and again when nearly every partition is
+positive.
+Give the result to [`measured_concentration`](@ref) as its `cv`, one sample at
+a time.
+The form follows EpiSewer by Adrian Lison and colleagues, which also averages
+the second term over the error before the machine.
+
+# Arguments
+
+- `concentration`: the copies per microlitre in the partitions, above 0.
+- `partitions`: the number of partitions the machine could read.
+
+# Keyword Arguments
+
+- `volume`: the volume of one partition in microlitres.
+- `cv`: the coefficient of variation of everything before the machine, 0 by
+  default.
+
+# Examples
+
+```jldoctest
+julia> using PolymeraseChainReaction: digital_pcr_cv
+
+julia> round.(digital_pcr_cv.([1, 100], 20_000; volume = 0.00085); digits = 3)
+2-element Vector{Float64}:
+ 0.243
+ 0.025
+```
+"""
+function digital_pcr_cv(concentration, partitions; volume, cv = 0)
+    copies = concentration * volume
+    return sqrt(cv^2 + expm1(copies) / (partitions * copies^2))
+end
