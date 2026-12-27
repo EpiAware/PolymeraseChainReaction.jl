@@ -1,0 +1,16 @@
+name = "PolymeraseChainReaction"
+uuid = "5c415900-1cd2-4d0c-9de3-e5efcaa5cef8"
+license = "MIT"
+version = "0.1.0"
+authors = ["Sam Abbott", "EpiAware contributors"]
+
+[deps]
+DocStringExtensions = "ffbed154-4ef7-542d-bbb7-c09d3a79fcae"
+
+[compat]
+DocStringExtensions = "0.9.5"
+julia = "1.12"
+
+
+[workspace]
+projects = ["test"]
