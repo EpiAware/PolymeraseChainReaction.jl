@@ -1,7 +1,7 @@
 name = "PolymeraseChainReaction"
 uuid = "5c415900-1cd2-4d0c-9de3-e5efcaa5cef8"
 license = "MIT"
-version = "0.1.0"
+version = "0.1.1"
 authors = ["Sam Abbott", "EpiAware contributors"]
 
 [deps]
