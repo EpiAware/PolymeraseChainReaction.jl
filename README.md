@@ -75,7 +75,6 @@ draw(
 The count rises with the concentration until almost every partition is positive.
 Beyond that it says little about the concentration, and the sample should be diluted.
 The number of partitions and their volume come from the machine.
-`positives` prints as `20000 + -1 * Binomial(20000, 0.9185...)`, because it counts the empty partitions and takes the rest as positive, which stays exact when almost none are empty.
 
 When the laboratory reports a concentration and no counts, use `measured_concentration`.
 It takes the size of the error, and the lowest concentration that is reported:

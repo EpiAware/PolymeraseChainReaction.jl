@@ -7,18 +7,12 @@ genetic material that the laboratory looks for.
 With ``c`` copies per microlitre and partitions of ``v`` microlitres, the
 copies in one partition are Poisson with mean ``c v``, so a partition stays
 empty with probability ``e^{-c v}``.
-The empty partitions are therefore `Binomial(partitions, exp(-c * v))`, and
-the positives are the rest,
+The positives are therefore `Binomial(partitions, 1 - exp(-c * v))`.
 
-```julia
--1 * Binomial(partitions, exp(-concentration * volume)) + partitions
-```
-
-from Distributions.
-This is the same distribution as `Binomial(partitions, 1 - exp(-c * v))`, and
-keeps its accuracy when nearly every partition is positive.
-Above about 700 copies in each partition the chance of an empty one is too
-small for the computer to hold, so it is counted as 0.
+The result is that distribution, with its density worked out from the copies
+in each partition and not from the probability.
+The density and its gradient then stay right when a partition almost never
+holds a copy, or almost always does, where the probability rounds to 0 or 1.
 Every partition has the same volume, and a copy is always detected.
 
 The concentration is that of the liquid in the partitions.
@@ -26,6 +20,10 @@ Multiply in any dilution between the sample and that liquid yourself.
 Broadcast over a series, as in
 `digital_pcr.(concentrations, partitions; volume)`, with one number of
 partitions or one for each sample.
+When the concentrations follow a growth rate `r` that is being fitted, write
+them as `[c * exp(r * t) for t in 1:n]`.
+The form `c .* exp.(r .* (1:n))` gives Enzyme a gradient of 0 for `r`, with no
+error.
 
 Scoring the positive partitions follows EpiSewer by Adrian Lison and
 colleagues (Lison et al., 2026,
@@ -60,17 +58,14 @@ julia> round(mean(positives))
 julia> quantile.(positives, (0.05, 0.95))
 (1566, 1694)
 
-julia> empty = 20_000 - 1_620;
-
 julia> logpdf(positives, 1_620) ≈
-           logpdf(Binomial(20_000, exp(-100 * 0.00085)), empty)
+           logpdf(Binomial(20_000, 1 - exp(-100 * 0.00085)), 1_620)
 true
 ```
 """
 function digital_pcr(concentration, partitions; volume)
     _check_digital_pcr(concentration, partitions, volume)
-    empty = Binomial(partitions, exp(-concentration * volume))
-    return -1 * empty + partitions
+    return DigitalPCR(concentration, partitions, volume)
 end
 
 function _check_digital_pcr(concentration, partitions, volume)
