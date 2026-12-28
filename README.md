@@ -85,6 +85,7 @@ The other measurements work in the same way: give what is in the sample, and get
 | A concentration | `measured_concentration(concentration, cv)` |
 | A concentration, or the lowest one reported | `measured_concentration(concentration, cv, limit)` |
 | A concentration, or 0 when it is not detected | `measured_concentration(concentration, cv, detection(limit))` |
+| The same, from digital PCR with a known number of partitions | `measured_concentration(concentration, cv, detection(partitions, volume))` |
 
 ## Related packages
 
