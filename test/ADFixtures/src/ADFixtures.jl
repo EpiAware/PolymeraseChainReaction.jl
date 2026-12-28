@@ -133,6 +133,17 @@ function _rounded_sample(θ, log_sample)
     return logpdf(rounded, exp(log_sample))
 end
 
+# Concentrations from digital PCR, with the partitions and volume estimated.
+function _estimated_partitions(θ, samples)
+    concentrations = [exp(θ[1] + θ[2] * t) for t in eachindex(samples)]
+    partitions, volume = exp(θ[4]), exp(θ[5])
+    cvs = digital_pcr_cv.(concentrations, partitions; volume, cv = exp(θ[3]))
+    ds = measured_concentration.(
+        concentrations, cvs, detection(partitions, volume)
+    )
+    return sum(logpdf.(ds, samples))
+end
+
 # One measurement of each kind in a fit, where a sampler may try any value, on
 # the natural scale so that values at and beyond the bounds can be given.
 function _any_concentration(θ, y, limit)
@@ -227,6 +238,12 @@ function scenarios(; with_reference::Bool = false, category::Symbol = :marginal)
             _missed_broadcast, [log(20.0), 0.4, log(0.3), log(50.0)],
             Constant([0.0, 48.0, 0.0, 110.0]);
             name = "missed samples in one broadcast", with_reference
+        ),
+        _scenario(
+            _estimated_partitions,
+            [log(0.1), 0.4, log(0.3), log(20_000.0), log(0.00085)],
+            Constant([0.0, 0.2, 0.0, 0.5]);
+            name = "estimated partitions, every parameter", with_reference
         )
     )
     # The first and third samples are at their limits.

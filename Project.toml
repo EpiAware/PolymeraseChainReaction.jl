@@ -15,8 +15,8 @@ ReparameterisedDistributions = "7cd6e41d-e337-45a7-b8fc-acb99a44bf42"
 SpecialFunctions = "276daf66-3868-5448-9aa4-cd146d93841b"
 
 [sources]
-EpiAwareADTools = {rev = "47c66224f70e08388ffecfef80064b6e1c9517c5", url = "https://github.com/EpiAware/EpiAwareADTools.jl"}
-ReparameterisedDistributions = {rev = "fc1cc2f9f60837907b61bd3096e06dbc9031e5fa", url = "https://github.com/EpiAware/ReparameterisedDistributions.jl"}
+EpiAwareADTools = {rev = "a86c2d625f596aa5c1ce34a2812d2cd71fc99a2b", url = "https://github.com/EpiAware/EpiAwareADTools.jl"}
+ReparameterisedDistributions = {rev = "eb77e7e86d8180b161eb58ca2b9ccb51ea430aaf", url = "https://github.com/EpiAware/ReparameterisedDistributions.jl"}
 
 [compat]
 Distributions = "0.25"

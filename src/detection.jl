@@ -10,6 +10,9 @@ end
 @doc raw"""
 Build a limit of detection at which a given share of samples is detected.
 
+    detection(limit; probability = 0.95, check_args = true)
+    detection(partitions, volume; check_args = true)
+
 A laboratory often states the lowest concentration that it detects 95% of the
 time.
 Below it a sample may still be detected, and above it one may be missed.
@@ -25,13 +28,20 @@ a sample is to be missed.
 The model is the one EpiSewer by Adrian Lison and colleagues uses (Lison et
 al., 2026,
 [doi:10.1038/s41467-026-75380-3](https://doi.org/10.1038/s41467-026-75380-3)).
-For digital PCR, ``r`` is the number of partitions times their volume, and
-[`digital_pcr`](@ref) scores the count itself.
+For digital PCR, ``r`` is the number of partitions times their volume, which
+the second form takes.
+It is for a laboratory that reports concentrations; when it reports the
+positive partitions, score them with [`digital_pcr`](@ref).
+Both forms broadcast, so each sample can have its own.
 
 # Arguments
 
 - `limit`: the concentration at which `probability` of the samples are
   detected, above 0.
+- `partitions`: the number of partitions the machine could read, above 0.
+- `volume`: the volume of one partition, above 0.
+  Its unit is that of the concentration: microlitres for copies per
+  microlitre.
 
 # Keyword Arguments
 
@@ -44,7 +54,8 @@ For digital PCR, ``r`` is the number of partitions times their volume, and
 # Throws
 
 - `ArgumentError`, with `check_args = true`, when `limit` is not above 0 and
-  finite, or `probability` is not between 0 and 1.
+  finite, `probability` is not between 0 and 1, or `partitions` or `volume` is
+  not above 0 and finite.
 
 # Examples
 
@@ -55,6 +66,11 @@ julia> d = measured_concentration(50.0, 0.3, detection(50.0));
 
 julia> round(pdf(d, 0); digits = 4)
 0.05
+
+julia> d = measured_concentration(0.1, 0.3, detection(20_000, 0.00085));
+
+julia> pdf(d, 0) ≈ pdf(digital_pcr(0.1, 20_000; volume = 0.00085), 0)
+true
 ```
 """
 function detection(limit; probability = 0.95, check_args::Bool = true)
@@ -75,6 +91,18 @@ function detection(limit; probability = 0.95, check_args::Bool = true)
 end
 _detected_rate(limit, probability) = -log1p(-probability) / limit
 _valid_detection(limit, probability) = _above_0(limit) && 0 < probability < 1
+
+function detection(partitions, volume; check_args::Bool = true)
+    if check_args
+        _above_0(partitions) && _above_0(volume) || _throw_outside(
+            "detection needs partitions and their volume above 0, as in " *
+                "detection(20_000, 0.00085)"
+        )
+        return Detection(partitions * volume)
+    end
+    valid(n, volume) = _above_0(n) && _above_0(volume)
+    return Detection(_or_nan(*, valid, partitions, volume))
+end
 
 Base.broadcastable(d::Detection) = Ref(d)
 

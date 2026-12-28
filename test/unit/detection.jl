@@ -40,6 +40,26 @@ end
     @test @inferred(f(20.0, limit)) isa Float64
 end
 
+@testitem "detection takes the partitions of digital PCR" begin
+    using Distributions
+
+    for (x, n, volume) in ((0.1, 20_000, 0.00085), (3.0, 700, 0.001))
+        d = measured_concentration(x, 0.3, detection(n, volume))
+        @test pdf(d, 0) ≈ pdf(digital_pcr(x, n; volume), 0)
+    end
+    # Each sample has its own number of partitions.
+    ns = [18_000, 15_500.5]
+    ds = measured_concentration.(0.1, 0.3, detection.(ns, 0.00085))
+    @test pdf.(ds, 0) ≈ exp.(-0.1 .* ns .* 0.00085)
+    @test isconcretetype(eltype(ds))
+    for (n, volume) in ((0, 0.1), (-1.0, 0.1), (Inf, 0.1), (100, NaN))
+        @test_throws "detection(20_000, 0.00085)" detection(n, volume)
+        limit = detection(n, volume; check_args = false)
+        d = measured_concentration(0.1, 0.3, limit; check_args = false)
+        @test logpdf(d, 0.0) == logpdf(d, 0.1) == -Inf
+    end
+end
+
 @testitem "detection says what is wrong" begin
     @test_throws "limit above 0" detection(0.0)
     @test_throws "probability = 0.95" detection(50.0; probability = 1.0)
