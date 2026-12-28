@@ -37,7 +37,8 @@ colleagues (Lison et al., 2026,
 
 - `family`: a family that `reparameterise` can build from a `mean` and an
   `sd`, such as `Gamma`, the default, or `LogNormal`.
-- `concentration`: the concentration in the sample, above 0.
+- `concentration`: the concentration in the sample, 0 or more.
+  At 0 every measurement is 0, or `limit` when there is one.
 - `cv`: the coefficient of variation, the standard deviation of the error as
   a share of `concentration`; 0.3 is an error of 30%.
 - `limit`: the lowest concentration the laboratory reports, 0 or more, or a
@@ -46,11 +47,18 @@ colleagues (Lison et al., 2026,
   A sample that is missed is then reported as 0, and `cv` is the error of the
   samples that are detected.
 
+# Keyword Arguments
+
+- `check_args`: whether to throw for a value out of range, `true` by default.
+  With `false` the result scores every value as -Inf, so a sampler that tries
+  one moves on.
+  Use it in a fit.
+
 # Throws
 
-- `ArgumentError` when `concentration` or `cv` is not above 0 and finite, when
-  `limit` is negative or not finite, or when `cv` is left out or written as a
-  keyword.
+- `ArgumentError`, with `check_args = true`, when `concentration` or `limit` is
+  negative, `cv` is not above 0, or any of them is not finite.
+- `ArgumentError` when `cv` is left out or written as a keyword.
 
 # Examples
 
@@ -72,29 +80,44 @@ true
 ```
 """
 function measured_concentration(
-        family::Type{<:Distribution}, concentration, cv; keywords...
+        family::Type{<:Distribution}, concentration, cv;
+        check_args::Bool = true, keywords...
     )
     _refuse_keywords(keywords)
-    _check_concentration(concentration, cv)
-    return reparameterise(
-        family; mean = concentration, sd = cv * concentration
-    )
+    check_args && _check_concentration(concentration, cv)
+    sd = check_args ? cv * concentration :
+        _or_nan(*, _valid_concentration, concentration, cv)
+    return reparameterise(family; mean = concentration, sd, check_args)
 end
 function measured_concentration(
-        family::Type{<:Distribution}, concentration, cv, limit; keywords...
+        family::Type{<:Distribution}, concentration, cv, limit;
+        check_args::Bool = true, keywords...
     )
     _refuse_keywords(keywords)
-    _check_limit(limit)
-    d = measured_concentration(family, concentration, cv)
-    return censored(d; lower = limit)
+    if check_args
+        _check_limit(limit)
+        d = measured_concentration(family, concentration, cv)
+        return censored(d; lower = limit)
+    end
+    used = _or_nan(
+        (cv, limit) -> cv, (cv, limit) -> _from_0(limit), cv, limit
+    )
+    d = measured_concentration(family, concentration, used; check_args)
+    # Below an infinite limit `censored` would not ask `d`.
+    lower = _in_one_step(x -> _from_0(x) ? x : zero(x), limit)
+    return censored(d; lower)
 end
-function measured_concentration(concentration, cv; keywords...)
+function measured_concentration(
+        concentration, cv; check_args::Bool = true, keywords...
+    )
     _refuse_keywords(keywords)
-    return measured_concentration(Gamma, concentration, cv)
+    return measured_concentration(Gamma, concentration, cv; check_args)
 end
-function measured_concentration(concentration, cv, limit; keywords...)
+function measured_concentration(
+        concentration, cv, limit; check_args::Bool = true, keywords...
+    )
     _refuse_keywords(keywords)
-    return measured_concentration(Gamma, concentration, cv, limit)
+    return measured_concentration(Gamma, concentration, cv, limit; check_args)
 end
 
 # Without a `cv`, or with one written as a keyword.
@@ -116,27 +139,21 @@ _refuse_keywords(keywords) = isempty(keywords) ? nothing : _throw_order()
     )
 end
 
+_valid_concentration(concentration, cv) = _from_0(concentration) && _above_0(cv)
 function _check_concentration(concentration, cv)
-    (concentration > 0 && isfinite(concentration)) || throw(
-        ArgumentError(
-            "measured_concentration needs a concentration above 0; leave " *
-                "out samples that cannot hold any of the target"
-        )
+    _from_0(concentration) || _throw_outside(
+        "measured_concentration needs a concentration of 0 or more"
     )
-    (cv > 0 && isfinite(cv)) || throw(
-        ArgumentError(
-            "cv must be above 0, such as 0.3 for an error of 30%"
-        )
+    _above_0(cv) || _throw_outside(
+        "cv must be above 0, such as 0.3 for an error of 30%"
     )
     return nothing
 end
 
 function _check_limit(limit)
-    (limit >= 0 && isfinite(limit)) || throw(
-        ArgumentError(
-            "limit is the lowest concentration the laboratory reports and " *
-                "must be 0 or more; leave it out when there is none"
-        )
+    _from_0(limit) || _throw_outside(
+        "limit is the lowest concentration the laboratory reports and must " *
+            "be 0 or more; leave it out when there is none"
     )
     return nothing
 end

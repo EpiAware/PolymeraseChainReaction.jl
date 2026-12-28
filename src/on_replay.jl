@@ -8,3 +8,17 @@ function _on_replay(f::F, d, x) where {F}
     isbits(d) && isbits(x) && return f(d, x)
     return forward_differentiated(f, d, x)
 end
+
+# The same for `f` of plain numbers.
+struct _Numbers{V <: Tuple}
+    values::V
+end
+function EpiAwareADTools.map_params(f, d::_Numbers)
+    return _Numbers(map(v -> v isa Integer ? v : f(v), d.values))
+end
+@inline function _in_one_step(f::F, x, others::Vararg{Any, N}) where {F, N}
+    isbits(x) && isbits(others) && return f(x, others...)
+    return forward_differentiated(
+        (d, x) -> f(x, d.values...), _Numbers(others), x
+    )
+end

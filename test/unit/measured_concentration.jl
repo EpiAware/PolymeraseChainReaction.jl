@@ -61,8 +61,8 @@ end
 @testitem "measured_concentration says what is wrong" begin
     using Distributions: LogNormal
 
-    @test_throws "above 0" measured_concentration(0.0, 0.3)
-    @test_throws "above 0" measured_concentration(NaN, 0.3)
+    @test_throws "0 or more" measured_concentration(-1.0, 0.3)
+    @test_throws "0 or more" measured_concentration(NaN, 0.3)
     @test_throws "cv must be" measured_concentration(10.0, 0.0)
     order = "measured_concentration(concentration, cv, limit)"
     for family in ((), (LogNormal,)), x in ((10.0,), (10.0, 5.0))
@@ -116,4 +116,25 @@ end
     @test minimum.(ds) == [10.0, 25.0]
     same = measured_concentration(30.0, 0.3)
     @test logpdf(ds[2], 25.0) ≈ logcdf(same, 25.0)
+end
+
+@testitem "a concentration of 0 is measured as 0" begin
+    using Distributions
+
+    for family in (Gamma, LogNormal)
+        d = measured_concentration(family, 0.0, 0.3)
+        @test pdf(d, 0.0) == 1
+        @test logpdf(d, 1.0) == -Inf
+        @test rand(d) == 0
+        limited = measured_concentration(family, 0.0, 0.3, 5.0)
+        @test logpdf(limited, 5.0) == 0
+        @test logpdf(limited, 6.0) == -Inf
+        missed = measured_concentration(family, 0.0, 0.3, detection(20.0))
+        @test logpdf(missed, 0.0) == 0
+        @test logpdf(missed, 1.0) == -Inf
+        # The same as for a concentration that is nearly 0.
+        near = measured_concentration(family, 1.0e-12, 0.3, detection(20.0))
+        @test logpdf(near, 0.0) ≈ 0 atol = 1.0e-9
+        @test typeof(near) == typeof(missed)
+    end
 end

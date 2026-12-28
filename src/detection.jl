@@ -36,11 +36,15 @@ For digital PCR, ``r`` is the number of partitions times their volume, and
 # Keyword Arguments
 
 - `probability`: the share of samples detected at `limit`, 0.95 by default.
+- `check_args`: whether to throw for a value out of range, `true` by default.
+  With `false` a distribution built with the result scores every value as
+  -Inf, so a sampler that tries one moves on.
+  Use it in a fit.
 
 # Throws
 
-- `ArgumentError` when `limit` is not above 0 and finite, or `probability` is
-  not between 0 and 1.
+- `ArgumentError`, with `check_args = true`, when `limit` is not above 0 and
+  finite, or `probability` is not between 0 and 1.
 
 # Examples
 
@@ -53,34 +57,58 @@ julia> round(pdf(d, 0); digits = 4)
 0.05
 ```
 """
-function detection(limit; probability = 0.95)
-    (limit > 0 && isfinite(limit)) || throw(
-        ArgumentError(
+function detection(limit; probability = 0.95, check_args::Bool = true)
+    if check_args
+        _above_0(limit) || _throw_outside(
             "detection needs a limit above 0, the concentration at which " *
                 "most samples are detected"
         )
-    )
-    0 < probability < 1 || throw(
-        ArgumentError(
+        0 < probability < 1 || _throw_outside(
             "probability is the share detected at the limit, such as " *
                 "probability = 0.95"
         )
+        return Detection(_detected_rate(limit, probability))
+    end
+    return Detection(
+        _or_nan(_detected_rate, _valid_detection, limit, probability)
     )
-    return Detection(-log1p(-probability) / limit)
 end
+_detected_rate(limit, probability) = -log1p(-probability) / limit
+_valid_detection(limit, probability) = _above_0(limit) && 0 < probability < 1
 
 Base.broadcastable(d::Detection) = Ref(d)
 
 function measured_concentration(
         family::Type{<:Distribution}, concentration, cv, detected::Detection;
-        keywords...
+        check_args::Bool = true, keywords...
     )
     _refuse_keywords(keywords)
-    copies = detected.rate * concentration
-    # The samples that are detected hold more than the average.
-    mean = concentration / -expm1(-copies)
-    d = measured_concentration(family, mean, cv)
-    return unless_empty(censored(d; lower = zero(mean)), copies)
+    numbers = (concentration, cv, detected.rate)
+    if check_args
+        _check_concentration(concentration, cv)
+        copies = concentration * detected.rate
+        mean = _in_one_step(_mean_if_detected, numbers...)
+        sd = cv * mean
+    else
+        valid(x, cv, rate) = _valid_concentration(x, cv) && _above_0(rate)
+        copies = _or_nan((x, cv, rate) -> x * rate, valid, numbers...)
+        mean = _or_nan(_mean_if_detected, valid, numbers...)
+        sd = _or_nan(valid, numbers...) do x, cv, rate
+            return cv * _mean_if_detected(x, cv, rate)
+        end
+    end
+    d = reparameterise(family; mean, sd, check_args)
+    return unless_empty(
+        censored(d; lower = zero(mean)), copies; check_args
+    )
+end
+
+# The samples that are detected hold more than the average. The copies in them
+# near 1 as the concentration nears 0.
+function _mean_if_detected(concentration, cv, rate)
+    c = concentration * rate
+    copies = c < 1.0e-3 ? 1 + c / 2 + c^2 / 12 - c^4 / 720 : c / -expm1(-c)
+    return copies / rate
 end
 
 @doc raw"""

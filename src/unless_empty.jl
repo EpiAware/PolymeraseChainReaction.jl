@@ -28,10 +28,18 @@ correctly when copies are many and it is very unlikely.
   distribution `censored` at one end.
 - `copies`: the expected number of copies, 0 or more.
 
+# Keyword Arguments
+
+- `check_args`: whether to throw for a value out of range, `true` by default.
+  With `false` the result scores every value as -Inf, so a sampler that tries
+  one moves on.
+  Use it in a fit.
+
 # Throws
 
-- `ArgumentError` when `dist` is not censored at exactly one end, or `copies`
-  is negative or `NaN`.
+- `ArgumentError` when `dist` is not censored at exactly one end.
+- `ArgumentError`, with `check_args = true`, when `copies` is negative or not
+  finite.
 
 # Examples
 
@@ -46,18 +54,25 @@ julia> logpdf(d, 40.0) ≈ -2
 true
 ```
 """
-function unless_empty(dist::Distributions.Censored, copies)
-    _check_unless_empty(dist, copies)
-    return UnlessEmpty(dist, copies)
+function unless_empty(
+        dist::Distributions.Censored, copies; check_args::Bool = true
+    )
+    _check_one_end(dist)
+    check_args && _check_copies(copies)
+    used = check_args ? copies : _or_nan(identity, _from_0, copies)
+    return UnlessEmpty(dist, used)
 end
 
 # Out of line, as Mooncake is far slower over a broadcast with these inside.
-@noinline function _check_unless_empty(dist, copies)
+@noinline function _check_one_end(dist)
     isnothing(dist.lower) == isnothing(dist.upper) && throw(
         ArgumentError("unless_empty needs a dist censored at one end only")
     )
-    copies >= 0 || throw(
-        ArgumentError("the expected number of copies must be 0 or more")
+    return nothing
+end
+@noinline function _check_copies(copies)
+    _from_0(copies) || _throw_outside(
+        "the expected number of copies must be 0 or more"
     )
     return nothing
 end
@@ -72,6 +87,9 @@ end
 Base.minimum(d::UnlessEmpty) = minimum(d.dist)
 Base.maximum(d::UnlessEmpty) = maximum(d.dist)
 
+# Parameters out of range, with `check_args = false`.
+_is_invalid(d::UnlessEmpty) = isnan(d.copies)
+
 # The log of the chance of none, or of some and an event of log chance `lp`.
 # With few copies it is one less the chance of some and not the event, which
 # has a gradient at 0 copies.
@@ -82,14 +100,19 @@ end
 _some(d, lp) = log(-expm1(-d.copies)) + lp
 
 function _logpdf(d::UnlessEmpty, x)
+    _is_invalid(d) && return _minus_inf(d, x)
     lp = logpdf_ad_safe(d.dist, x)
-    return x == _limit(d) ? _or_none(d, lp) : _some(d, lp)
+    x == _limit(d) && return _or_none(d, lp)
+    # Nothing is found where no copy is expected, and -Inf has no slope.
+    return iszero(primal(d.copies)) ? _minus_inf(d, x) : _some(d, lp)
 end
 function _logcdf(d::UnlessEmpty, x)
+    _is_invalid(d) && return _minus_inf(d, x)
     lp = logcdf_ad_safe(d.dist, x)
     return x >= _limit(d) ? _or_none(d, lp) : _some(d, lp)
 end
 function _logccdf(d::UnlessEmpty, x)
+    _is_invalid(d) && return _minus_inf(d, x)
     lp = logccdf_ad_safe(d.dist, x)
     return x < _limit(d) ? _or_none(d, lp) : _some(d, lp)
 end

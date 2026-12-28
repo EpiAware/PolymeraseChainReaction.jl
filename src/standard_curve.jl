@@ -46,11 +46,16 @@ shifted needs its own `intercept`.
 - `slope`: the change in mean Ct for ten times as many copies, about -3.32 by
   default, which is a doubling at every cycle.
 - `cycles`: the last cycle that the machine runs, 40 by default.
+- `check_args`: whether to throw for a value out of range, `true` by default.
+  With `false` the result scores every value as -Inf, so a sampler that tries
+  one moves on.
+  Use it in a fit.
 
 # Throws
 
-- `ArgumentError` when `copies` is negative or not finite, `sd` or `cycles` is
-  not above 0, or `slope` is not below 0.
+- `ArgumentError`, with `check_args = true`, when `copies` is
+  negative, `sd` or `cycles` is not above 0, `slope` is not below 0, or any
+  of them or `intercept` is not finite.
 
 # Examples
 
@@ -69,30 +74,47 @@ julia> round(pdf(curve(2), 40.0); digits = 3)
 ```
 """
 function standard_curve(
-        copies; intercept, sd, slope = -1 / log10(2), cycles = 40.0
+        copies; intercept, sd, slope = -1 / log10(2), cycles = 40.0,
+        check_args::Bool = true
     )
-    _check_standard_curve(copies, sd, slope, cycles)
-    # With no copies the Ct is far past the last cycle, and not infinite, which
-    # would leave no gradient.
-    ct = Normal(intercept + slope * log10(max(copies, 1.0e-300)), sd)
-    return unless_empty(censored(ct; upper = cycles), copies)
+    if check_args
+        _check_standard_curve(copies, intercept, sd, slope, cycles)
+        line, used = _line(copies, intercept, sd, slope), copies
+    else
+        numbers = (copies, intercept, sd, slope, cycles)
+        line = _or_nan(_line, _valid_curve, numbers...)
+        used = _or_nan(first ∘ tuple, _valid_curve, numbers...)
+    end
+    ct = Normal(line, sd; check_args = false)
+    return unless_empty(censored(ct; upper = cycles), used; check_args)
 end
 
-function _check_standard_curve(copies, sd, slope, cycles)
-    (copies >= 0 && isfinite(copies)) || throw(
-        ArgumentError("standard_curve needs 0 or more copies in the reaction")
+# With no copies the Ct is far past the last cycle, and not infinite, which
+# would leave no gradient.
+function _line(copies, intercept, sd, slope, cycles = nothing)
+    return intercept + slope * log10(max(copies, 1.0e-300))
+end
+function _valid_curve(copies, intercept, sd, slope, cycles)
+    return _from_0(copies) && isfinite(intercept) && _above_0(sd) &&
+        _above_0(-slope) && _above_0(cycles)
+end
+function _check_standard_curve(copies, intercept, sd, slope, cycles)
+    _from_0(copies) || _throw_outside(
+        "standard_curve needs 0 or more copies in the reaction"
     )
-    (sd > 0 && isfinite(sd)) || throw(
-        ArgumentError("sd must be above 0, such as sd = 0.3 cycles")
+    isfinite(intercept) || _throw_outside(
+        "intercept is the mean Ct of a reaction with one copy, such as " *
+            "intercept = 38"
     )
-    (slope < 0 && isfinite(slope)) || throw(
-        ArgumentError(
-            "slope must be below 0, as more copies give an earlier signal; " *
-                "a doubling at every cycle is slope = -3.32"
-        )
+    _above_0(sd) || _throw_outside(
+        "sd must be above 0, such as sd = 0.3 cycles"
     )
-    (cycles > 0 && isfinite(cycles)) || throw(
-        ArgumentError("cycles is the last cycle, such as cycles = 40")
+    _above_0(-slope) || _throw_outside(
+        "slope must be below 0, as more copies give an earlier signal; a " *
+            "doubling at every cycle is slope = -3.32"
+    )
+    _above_0(cycles) || _throw_outside(
+        "cycles is the last cycle, such as cycles = 40"
     )
     return nothing
 end
