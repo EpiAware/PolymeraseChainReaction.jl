@@ -18,7 +18,7 @@ draw(
 )
 ```
 
-![](hwqfizp.png){width=600px height=325px}
+![](psfbrij.png){width=600px height=325px}
 
 Nine in ten counts fall within about 65 of the expected 1,630, by chance alone.
 
@@ -34,7 +34,7 @@ draw(
 )
 ```
 
-![](bdkmyny.png){width=600px height=325px}
+![](dbfsyih.png){width=600px height=325px}
 
 With an error of 10%, a sample at 100 copies is mostly reported as between 80 and 120.
 

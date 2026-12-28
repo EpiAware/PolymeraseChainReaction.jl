@@ -60,19 +60,20 @@ draw(
 )
 ```
 
-![](ljramyq.png){width=600px height=326px}
+![](ljhebju.png){width=600px height=326px}
 
 The count rises with the concentration until almost every partition is positive. Beyond that it says little about the concentration, and the sample should be diluted. The number of partitions and their volume come from the machine.
 
 The other measurements work in the same way: give what is in the sample, and get the distribution of what is reported.
 
-| The laboratory reports                        | Use                                                           |
-|:--------------------------------------------- |:------------------------------------------------------------- |
-| Positive partitions                           | `digital_pcr(concentration, partitions; volume)`              |
-| Ct values from quantitative PCR (qPCR)        | `standard_curve(copies; intercept, sd)`                       |
-| A concentration                               | `measured_concentration(concentration, cv)`                   |
-| A concentration, or the lowest one reported   | `measured_concentration(concentration, cv, limit)`            |
-| A concentration, or 0 when it is not detected | `measured_concentration(concentration, cv, detection(limit))` |
+| The laboratory reports                                       | Use                                                                        |
+|:------------------------------------------------------------ |:-------------------------------------------------------------------------- |
+| Positive partitions                                          | `digital_pcr(concentration, partitions; volume)`                           |
+| Ct values from quantitative PCR (qPCR)                       | `standard_curve(copies; intercept, sd)`                                    |
+| A concentration                                              | `measured_concentration(concentration, cv)`                                |
+| A concentration, or the lowest one reported                  | `measured_concentration(concentration, cv, limit)`                         |
+| A concentration, or 0 when it is not detected                | `measured_concentration(concentration, cv, detection(limit))`              |
+| The same, from digital PCR with a known number of partitions | `measured_concentration(concentration, cv, detection(partitions, volume))` |
 
 ## Related packages
 - [EpiSewer](https://github.com/adrian-lison/EpiSewer) by Adrian Lison and colleagues models PCR measurements of wastewater in R, and [EpiSewer.jl](https://github.com/seabbs/EpiSewer.jl) is its Julia port.
