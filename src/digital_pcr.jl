@@ -39,11 +39,15 @@ colleagues (Lison et al., 2026,
 
 - `volume`: the volume of one partition in microlitres, given by the maker of
   the machine, such as 0.00085.
+- `check_args`: whether to throw for a value out of range, `true` by default.
+  With `false` the result scores every value as -Inf, so a sampler that tries
+  one moves on.
+  Use it in a fit.
 
 # Throws
 
-- `ArgumentError` when `concentration` is negative or not finite, or
-  `partitions` or `volume` is not above 0.
+- `ArgumentError`, with `check_args = true`, when `concentration` is negative
+  or not finite, or `partitions` or `volume` is not above 0.
 
 # Examples
 
@@ -63,29 +67,31 @@ julia> logpdf(positives, 1_620) ≈
 true
 ```
 """
-function digital_pcr(concentration, partitions; volume)
-    _check_digital_pcr(concentration, partitions, volume)
-    return DigitalPCR(concentration, partitions, volume)
+function digital_pcr(concentration, partitions; volume, check_args::Bool = true)
+    if check_args
+        _check_digital_pcr(concentration, partitions, volume)
+        return DigitalPCR(concentration, partitions, volume)
+    end
+    checked = _or_nan(
+        (v, c, n) -> v, _valid_digital_pcr, volume, concentration, partitions
+    )
+    return DigitalPCR(concentration, partitions, checked)
 end
 
+function _valid_digital_pcr(volume, concentration, partitions)
+    return _above_0(volume) && _from_0(concentration) && partitions > 0
+end
 function _check_digital_pcr(concentration, partitions, volume)
-    (concentration >= 0 && isfinite(concentration)) || throw(
-        ArgumentError(
-            "digital_pcr needs a concentration of 0 or more copies per " *
-                "microlitre"
-        )
+    _from_0(concentration) || _throw_outside(
+        "digital_pcr needs a concentration of 0 or more copies per microlitre"
     )
-    partitions > 0 || throw(
-        ArgumentError(
-            "partitions must be above 0, as in " *
-                "digital_pcr(100, 20_000; volume = 0.00085)"
-        )
+    partitions > 0 || _throw_outside(
+        "partitions must be above 0, as in " *
+            "digital_pcr(100, 20_000; volume = 0.00085)"
     )
-    (volume > 0 && isfinite(volume)) || throw(
-        ArgumentError(
-            "volume is that of one partition in microlitres and must be " *
-                "above 0, such as volume = 0.00085"
-        )
+    _above_0(volume) || _throw_outside(
+        "volume is that of one partition in microlitres and must be above 0, " *
+            "such as volume = 0.00085"
     )
     return nothing
 end

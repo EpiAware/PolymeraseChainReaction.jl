@@ -36,7 +36,8 @@ Distributions.partype(::DigitalPCR{C, V}) where {C, V} = promote_type(C, V)
 Base.minimum(::DigitalPCR) = 0
 Base.maximum(d::DigitalPCR) = d.partitions
 
-function Distributions.logpdf(d::DigitalPCR, k::Real)
+function _logpdf(d::DigitalPCR, k)
+    _is_invalid(d) && return _minus_inf(d, k)
     n, c = d.partitions, _copies(d)
     insupport(d, k) || return oftype(float(c), -Inf)
     # With no positives the second term is 0, and so is its derivative.
@@ -45,6 +46,10 @@ function Distributions.logpdf(d::DigitalPCR, k::Real)
     return choose + k * log(-expm1(-c)) - (n - k) * c
 end
 Distributions.pdf(d::DigitalPCR, k::Real) = exp(logpdf(d, k))
+
+# Parameters out of range, with `check_args = false`, and their score.
+_is_invalid(d::DigitalPCR) = isnan(d.volume)
+_minus_inf(d, x) = convert(float(promote_type(partype(d), typeof(x))), -Inf)
 
 # Above 100 copies `k` positives are so much more likely than `k - 1` that
 # the chance of at most `k` is that of `k`, to the last digit. The chance of
@@ -57,24 +62,29 @@ function _tail(d::DigitalPCR, below, above, k)
     return above(_empty(d), d.partitions - floor(k) - 1)
 end
 function _cdf(d::DigitalPCR, k)
-    _full(d, k) && return exp(logpdf(d, floor(k)))
+    _is_invalid(d) && return zero(_minus_inf(d, k))
+    _full(d, k) && return exp(_logpdf(d, floor(k)))
     return _tail(d, cdf_ad_safe, ccdf_ad_safe, k)
 end
 function _ccdf(d::DigitalPCR, k)
-    _full(d, k) && return -expm1(logpdf(d, floor(k)))
+    _is_invalid(d) && return zero(_minus_inf(d, k))
+    _full(d, k) && return -expm1(_logpdf(d, floor(k)))
     return _tail(d, ccdf_ad_safe, cdf_ad_safe, k)
 end
 function _logcdf(d::DigitalPCR, k)
-    _full(d, k) && return logpdf(d, floor(k))
+    _is_invalid(d) && return _minus_inf(d, k)
+    _full(d, k) && return _logpdf(d, floor(k))
     return _tail(d, logcdf_ad_safe, logccdf_ad_safe, k)
 end
 function _logccdf(d::DigitalPCR, k)
-    _full(d, k) && return log1p(-exp(logpdf(d, floor(k))))
+    _is_invalid(d) && return _minus_inf(d, k)
+    _full(d, k) && return log1p(-exp(_logpdf(d, floor(k))))
     return _tail(d, logccdf_ad_safe, logcdf_ad_safe, k)
 end
 
 # These choose by the copies, and a compiled ReverseDiff tape would keep the
 # choice made where it was recorded.
+Distributions.logpdf(d::DigitalPCR, k::Real) = _on_replay(_logpdf, d, k)
 Distributions.cdf(d::DigitalPCR, k::Real) = _on_replay(_cdf, d, k)
 Distributions.ccdf(d::DigitalPCR, k::Real) = _on_replay(_ccdf, d, k)
 function Distributions.logcdf(d::DigitalPCR, k::Real)

@@ -22,7 +22,7 @@ ADFixtures = {path = "../test/ADFixtures"}
 EpiAwareADTools = {rev = "47c66224f70e08388ffecfef80064b6e1c9517c5", url = "https://github.com/EpiAware/EpiAwareADTools.jl"}
 EpiAwarePackageTools = {rev = "f0c0d3a398b7ee0f7f671c6525dd7221a3585f74", url = "https://github.com/EpiAware/EpiAwarePackageTools.jl"}
 PolymeraseChainReaction = {path = ".."}
-ReparameterisedDistributions = {rev = "a3db773dc587e1e27d69ad9e6ccdc402ebb20cb6", url = "https://github.com/EpiAware/ReparameterisedDistributions.jl"}
+ReparameterisedDistributions = {rev = "fc1cc2f9f60837907b61bd3096e06dbc9031e5fa", url = "https://github.com/EpiAware/ReparameterisedDistributions.jl"}
 
 [compat]
 AlgebraOfGraphics = "0.13.2"

@@ -15,14 +15,15 @@ module PolymeraseChainReaction
 # Module-scope `using` and `import` statements live here, not in the
 # included files.
 using Distributions: Distributions, Binomial, ContinuousUnivariateDistribution,
-    DiscreteUnivariateDistribution, Distribution, Gamma, Normal, censored,
+    DiscreteUnivariateDistribution, Distribution, Gamma, Normal, Truncated,
+    censored,
     entropy, insupport, kurtosis, logccdf, logcdf, logpdf, mean, mode, params,
     partype, quantile, skewness, var
 using DocStringExtensions: @template, DOCSTRING, EXPORTS, IMPORTS,
     TYPEDEF, TYPEDFIELDS, TYPEDSIGNATURES
 using EpiAwareADTools: EpiAwareADTools, ccdf_ad_safe, cdf_ad_safe,
     forward_differentiated, logccdf_ad_safe, logcdf_ad_safe, logpdf_ad_safe,
-    map_params
+    map_params, primal
 using LogExpFunctions: logaddexp
 using PrecompileTools: @compile_workload, @setup_workload
 using Random: AbstractRNG
@@ -37,10 +38,12 @@ export detection, digital_pcr, measured_concentration, standard_curve
 public digital_pcr_cv, unless_empty
 
 include("on_replay.jl")
+include("check_args.jl")
 include("digital_pcr_distribution.jl")
 include("digital_pcr.jl")
 include("measured_concentration.jl")
 include("unless_empty.jl")
+include("truncated.jl")
 include("standard_curve.jl")
 include("detection.jl")
 include("precompile.jl")

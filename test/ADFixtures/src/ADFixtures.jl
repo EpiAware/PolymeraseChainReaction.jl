@@ -133,6 +133,30 @@ function _rounded_sample(θ, log_sample)
     return logpdf(rounded, exp(log_sample))
 end
 
+# One measurement of each kind in a fit, where a sampler may try any value, on
+# the natural scale so that values at and beyond the bounds can be given.
+function _any_concentration(θ, y, limit)
+    d = measured_concentration(θ[1], θ[2], limit; check_args = false)
+    return logpdf(d, y)
+end
+function _any_detection(θ, y)
+    limit = detection(θ[3]; check_args = false)
+    return logpdf(
+        measured_concentration(θ[1], θ[2], limit; check_args = false), y
+    )
+end
+function _any_count(θ, count)
+    d = digital_pcr(θ[1], PARTITIONS; volume = θ[2], check_args = false)
+    cut = truncated(d; upper = PARTITIONS - 1)
+    return logpdf(d, count) + logpdf(cut, count)
+end
+function _any_ct(θ, ct)
+    d = standard_curve(
+        θ[1]; intercept = θ[2], sd = θ[3], slope = θ[4], check_args = false
+    )
+    return logpdf(d, ct)
+end
+
 @doc raw"""
     scenarios(; with_reference = false, category = :marginal)
 
@@ -228,7 +252,77 @@ function scenarios(; with_reference::Bool = false, category::Symbol = :marginal)
             name = "rounded concentration with a limit", with_reference
         )
     )
+    push!(
+        out,
+        _scenario(
+            _any_concentration, [5.0, 0.3], Constant(4.0), Constant(3.0);
+            name = "concentration in a fit", with_reference
+        ),
+        _scenario(
+            _any_detection, [5.0, 0.3, 20.0], Constant(4.0);
+            name = "detected sample in a fit", with_reference
+        ),
+        _scenario(
+            _any_count, [5.0, 0.00085], Constant(80);
+            name = "count in a fit", with_reference
+        ),
+        _scenario(
+            _any_ct, [5.0, 38.0, 0.3, -3.3], Constant(35.0);
+            name = "Ct in a fit", with_reference
+        )
+    )
     return out
+end
+
+@doc raw"""
+    bounds()
+
+Log densities at, just above and beyond the bounds of their parameters, as
+`(; name, score, θ, value, gradient)`. The finite differences that check the
+scenarios would step across the bound. `value` and `gradient` are worked out by
+hand, or `nothing` where they are ordinary numbers.
+"""
+function bounds()
+    rate = -log(0.05) / 20
+    limited(θ) = _any_concentration(θ, 5.0, 5.0)
+    missed(θ) = _any_detection(θ, 0.0)
+    detected(θ) = _any_detection(θ, 4.0)
+    none(θ) = _any_count(θ, 0)
+    some(θ) = _any_count(θ, 3)
+    late(θ) = _any_ct(θ, 40.0)
+    early(θ) = _any_ct(θ, 36.0)
+    nothing_there = [
+        (limited, [0.0, 0.3], 0.0, zeros(2)),
+        (missed, [0.0, 0.3, 20.0], 0.0, [-rate, 0.0, 0.0]),
+        (detected, [0.0, 0.3, 20.0], -Inf, zeros(3)),
+        (none, [0.0, 0.00085], 0.0, [-2 * PARTITIONS * 0.00085, 0.0]),
+        (late, [0.0, 38.0, 0.3, -3.3], 0.0, zeros(4)),
+    ]
+    barely = [
+        (score, [1.0e-6; θ[2:end]], nothing, nothing)
+            for (score, θ) in (
+                (limited, [0.0, 0.3]), (missed, [0.0, 0.3, 20.0]),
+                (detected, [0.0, 0.3, 20.0]), (none, [0.0, 0.00085]),
+                (some, [0.0, 0.00085]), (late, [0.0, 38.0, 0.3, -3.3]),
+            )
+    ]
+    good = [
+        (limited, [5.0, 0.3]), (missed, [5.0, 0.3, 20.0]),
+        (detected, [5.0, 0.3, 20.0]), (some, [5.0, 0.00085]),
+        (early, [5.0, 38.0, 0.3, -3.3]),
+    ]
+    beyond = [
+        (score, Base.setindex!(copy(θ), v, i), -Inf, zero(θ))
+            for (score, θ) in good for i in eachindex(θ)
+            for v in (-1.0e-6, Inf, NaN)
+            # A small negative intercept or slope is in range.
+            if !(score === early && iseven(i) && v == -1.0e-6)
+    ]
+    cases = vcat(nothing_there, barely, beyond)
+    return [
+        (; name = "$score at $θ", score, θ, value, gradient)
+            for (score, θ, value, gradient) in cases
+    ]
 end
 
 @doc raw"""
