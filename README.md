@@ -10,13 +10,14 @@
 | [![cov ForwardDiff](https://codecov.io/gh/EpiAware/PolymeraseChainReaction.jl/graph/badge.svg?flag=ad-forwarddiff)](https://app.codecov.io/gh/EpiAware/PolymeraseChainReaction.jl?flags%5B0%5D=ad-forwarddiff) | [![cov ReverseDiff](https://codecov.io/gh/EpiAware/PolymeraseChainReaction.jl/graph/badge.svg?flag=ad-reversediff)](https://app.codecov.io/gh/EpiAware/PolymeraseChainReaction.jl?flags%5B0%5D=ad-reversediff) | [![cov ReverseDiff compiled](https://codecov.io/gh/EpiAware/PolymeraseChainReaction.jl/graph/badge.svg?flag=ad-reversediff-compiled)](https://app.codecov.io/gh/EpiAware/PolymeraseChainReaction.jl?flags%5B0%5D=ad-reversediff-compiled) | [![cov Enzyme forward](https://codecov.io/gh/EpiAware/PolymeraseChainReaction.jl/graph/badge.svg?flag=ad-enzyme-forward)](https://app.codecov.io/gh/EpiAware/PolymeraseChainReaction.jl?flags%5B0%5D=ad-enzyme-forward) | [![cov Enzyme reverse](https://codecov.io/gh/EpiAware/PolymeraseChainReaction.jl/graph/badge.svg?flag=ad-enzyme-reverse)](https://app.codecov.io/gh/EpiAware/PolymeraseChainReaction.jl?flags%5B0%5D=ad-enzyme-reverse) | [![cov Mooncake reverse](https://codecov.io/gh/EpiAware/PolymeraseChainReaction.jl/graph/badge.svg?flag=ad-mooncake-reverse)](https://app.codecov.io/gh/EpiAware/PolymeraseChainReaction.jl?flags%5B0%5D=ad-mooncake-reverse) | [![cov Mooncake forward](https://codecov.io/gh/EpiAware/PolymeraseChainReaction.jl/graph/badge.svg?flag=ad-mooncake-forward)](https://app.codecov.io/gh/EpiAware/PolymeraseChainReaction.jl?flags%5B0%5D=ad-mooncake-forward) |
 <!-- badges:end -->
 
-PolymeraseChainReaction is a Julia package for laboratory measurements made by polymerase chain reaction (PCR).
+Work out what a measurement by polymerase chain reaction (PCR) says about the concentration in a sample, even when nothing is detected.
 
 ## Why PolymeraseChainReaction?
 
-- A machine reports a count of partitions, and the concentration of the target has to be worked out from it.
-- Samples with no positive partitions, or with all of them positive, still say something, and are often dropped.
-- Sewage, clinical and other studies all need this step, so it is here as an ordinary Distributions.jl distribution to use in a model of your own.
+- Relate the count of positive partitions that a machine reports to the concentration of the target.
+- Keep samples with no positive partitions, or with all of them positive, which still say something and are often dropped.
+- Treat Ct values, and concentrations with a limit of detection, in the same way as counts.
+- Use each one in a model of your own, for sewage, clinical or other samples, as an ordinary Distributions.jl distribution.
 
 ## Installation
 
