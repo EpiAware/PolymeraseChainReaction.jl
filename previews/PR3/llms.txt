@@ -1,0 +1,45 @@
+# PolymeraseChainReaction.jl
+
+> PolymeraseChainReaction is a Julia package for laboratory measurements made by polymerase chain reaction (PCR).
+
+Base URL: https://polymerasechainreaction.epiaware.org/previews/PR3/
+
+Repository: https://github.com/EpiAware/PolymeraseChainReaction.jl. Load only the individual `.md` pages needed for your task, or query live installed docstrings with `@doc PolymeraseChainReaction.<symbol>`.
+
+### Public API
+
+Full signatures and docstrings live in [Public API](lib/public.md) or via `@doc PolymeraseChainReaction.<symbol>`.
+
+- `detection`: Build a limit of detection at which a given share of samples is detected.
+- `digital_pcr`: Build the distribution of the number of positive partitions in digital PCR.
+- `digital_pcr_cv`: Compute the error of a concentration worked out from a digital PCR count.
+- `measured_concentration`: Build the distribution of the concentration a laboratory reports.
+- `standard_curve`: Build the distribution of the Ct value of one reaction.
+- `unless_empty`: Build the distribution of a measurement that fails when no copy is there.
+
+## Overview
+
+- [Home](index.md): PolymeraseChainReaction is a Julia package for laboratory measurements made by polymerase chain reaction (PCR).
+- [Release notes](release-notes.md): Every release of this package is published as a GitHub release.
+
+## Tutorials
+
+- [Overview](tutorials/index.md): This page is for a first look at the package.
+- [Digital PCR](tutorials/digital-pcr.md): Digital PCR splits a sample into thousands of tiny partitions.
+- [Ct values](tutorials/standard-curve.md): Quantitative PCR (qPCR) reports the cycle at which a signal appears, the Ct value.
+
+## Reference
+
+- [Public API](lib/public.md): Full public API reference for PolymeraseChainReaction.jl.
+- [Internal API](lib/internals.md): Internal implementation documentation for PolymeraseChainReaction.jl.
+
+## Benchmarks
+
+- [AD comparison](benchmarks/ad-comparison.md): What each AD backend costs on PolymeraseChainReaction.jl's shared AD scenario set.
+
+## Development
+
+- [Overview](developer/index.md): This page is for anyone working on `PolymeraseChainReaction` itself.
+- [Contributing](developer/contributing.md): This page is for anyone opening an issue or pull request on `PolymeraseChainReaction`.
+- [Release process](developer/release-process.md): This page is for maintainers releasing a new version of `PolymeraseChainReaction`.
+
