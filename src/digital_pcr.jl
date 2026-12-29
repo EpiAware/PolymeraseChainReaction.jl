@@ -21,10 +21,6 @@ Broadcast over a series, as in
 `digital_pcr.(concentrations, partitions; volume)`, with one number of
 partitions or one for each sample.
 A `missing` count has no score, so leave those samples out.
-When the concentrations follow a growth rate `r` that is being fitted, write
-them as `[c * exp(r * t) for t in 1:n]`.
-The form `c .* exp.(r .* (1:n))` gives Enzyme a gradient of 0 for `r`, with no
-error.
 
 Scoring the positive partitions follows EpiSewer by Adrian Lison and
 colleagues (Lison et al., 2026,

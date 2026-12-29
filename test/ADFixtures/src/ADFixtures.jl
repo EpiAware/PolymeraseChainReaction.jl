@@ -46,6 +46,14 @@ function _every_parameter(θ, counts)
     return sum(logpdf.(positives, counts))
 end
 
+# The same with the growth written as a parameter times a range. Enzyme alone
+# gives 0 there with no error, and a rule in EpiAwareADTools puts it right.
+function _dotted_growth(θ, counts)
+    concentrations = exp(θ[1]) .* exp.(θ[2] .* (1:length(counts)))
+    positives = digital_pcr.(concentrations, PARTITIONS; volume = exp(θ[3]))
+    return sum(logpdf.(positives, counts))
+end
+
 # The log density of one count in the log copies per partition.
 function _one_count(θ, count)
     positives = digital_pcr(exp(θ[1]), PARTITIONS; volume = 1.0)
@@ -184,6 +192,11 @@ function scenarios(; with_reference::Bool = false, category::Symbol = :marginal)
             _every_parameter, [log(50.0), 0.3, log(0.00085)],
             Constant([1_100, 1_500, 2_000, 0]);
             name = "digital PCR, every parameter", with_reference
+        ),
+        _scenario(
+            _dotted_growth, [log(50.0), 0.3, log(0.00085)],
+            Constant([1_100, 1_500, 2_000, 0]);
+            name = "growth times a range of days", with_reference
         )
     )
     # From nearly all partitions empty to nearly all positive, with none and
