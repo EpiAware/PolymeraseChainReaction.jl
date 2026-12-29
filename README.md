@@ -48,6 +48,7 @@ The [tutorial](https://polymerasechainreaction.epiaware.org/dev/tutorials/digita
 
 Digital PCR splits a sample into thousands of tiny partitions, and reports how many held any of the target, the genetic material that the laboratory looks for.
 `digital_pcr` gives the distribution of that number, from the concentration in copies per microlitre.
+The example also loads Distributions, AlgebraOfGraphics and CairoMakie, so add those too.
 
 ```julia
 using PolymeraseChainReaction, Distributions
@@ -91,7 +92,7 @@ The other measurements work in the same way: give what is in the sample, and get
 ## Related packages
 
 - [EpiSewer](https://github.com/adrian-lison/EpiSewer) by Adrian Lison and colleagues models PCR measurements of wastewater in R, and [EpiSewer.jl](https://github.com/seabbs/EpiSewer.jl) is its Julia port.
-- Wastewater.jl relates infections to the concentration of a target in sewage.
+- [Wastewater.jl](https://github.com/EpiAware/Wastewater.jl) relates infections to the concentration of a target in sewage.
 - [ReparameterisedDistributions.jl](https://reparameteriseddistributions.epiaware.org/stable/) builds the error in a concentration from its mean and spread.
 - [CensoredDistributions.jl](https://censoreddistributions.epiaware.org/stable/) handles measurements that were rounded or cut off.
 

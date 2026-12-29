@@ -4,6 +4,7 @@
 
 This page is for a first look at the package.
 `digital_pcr` gives the distribution of the number of positive partitions, from the concentration in copies per microlitre.
+It also loads Distributions, AlgebraOfGraphics and CairoMakie.
 
 ```@example first
 using PolymeraseChainReaction, Distributions
@@ -29,11 +30,11 @@ density = pdf.(measured_concentration(100, 0.1), concentration)
 draw(
     data((; concentration, density)) * mapping(:concentration, :density) *
         visual(Lines);
-    axis = (xlabel = "Reported concentration", ylabel = "Density", height = 250)
+    axis = (xlabel = "Reported copies per microlitre", ylabel = "Density", height = 250)
 )
 ```
 
-With an error of 10%, a sample at 100 copies is mostly reported as between 80 and 120.
+With an error of 10%, a sample at 100 copies per microlitre is mostly reported as between 80 and 120.
 
 ## Tutorials
 
