@@ -1,13 +1,15 @@
 # PolymeraseChainReaction
 
-PolymeraseChainReaction is a Julia package for laboratory measurements made by polymerase chain reaction (PCR).
+Work out what a measurement by polymerase chain reaction (PCR) says about the concentration in a sample, even when nothing is detected.
 
 ## Why PolymeraseChainReaction?
-- A machine reports a count of partitions, and the concentration of the target has to be worked out from it.
+- Relate the count of positive partitions that a machine reports to the concentration of the target.
 
-- Samples with no positive partitions, or with all of them positive, still say something, and are often dropped.
+- Keep samples with no positive partitions, or with all of them positive, which still say something and are often dropped.
 
-- Sewage, clinical and other studies all need this step, so it is here as an ordinary Distributions.jl distribution to use in a model of your own.
+- Treat Ct values, and concentrations with a limit of detection, in the same way as counts.
+
+- Use each one in a model of your own, for sewage, clinical or other samples, as an ordinary Distributions.jl distribution.
 
 ## Installation
 
@@ -36,7 +38,7 @@ Pkg.instantiate()
 
 The [tutorial](/tutorials/digital-pcr#digital-pcr) shows what a count says about the concentration.
 
-Digital PCR splits a sample into thousands of tiny partitions, and reports how many held any of the target, the genetic material that the laboratory looks for. `digital_pcr` gives the distribution of that number, from the concentration in copies per microlitre.
+Digital PCR splits a sample into thousands of tiny partitions, and reports how many held any of the target, the genetic material that the laboratory looks for. `digital_pcr` gives the distribution of that number, from the concentration in copies per microlitre. The example also loads Distributions, AlgebraOfGraphics and CairoMakie, so add those too.
 
 ```julia
 using PolymeraseChainReaction, Distributions
@@ -60,7 +62,7 @@ draw(
 )
 ```
 
-![](ljhebju.png){width=600px height=326px}
+![](hkngtfv.png){width=600px height=326px}
 
 The count rises with the concentration until almost every partition is positive. Beyond that it says little about the concentration, and the sample should be diluted. The number of partitions and their volume come from the machine.
 
@@ -78,7 +80,7 @@ The other measurements work in the same way: give what is in the sample, and get
 ## Related packages
 - [EpiSewer](https://github.com/adrian-lison/EpiSewer) by Adrian Lison and colleagues models PCR measurements of wastewater in R, and [EpiSewer.jl](https://github.com/seabbs/EpiSewer.jl) is its Julia port.
 
-- Wastewater.jl relates infections to the concentration of a target in sewage.
+- [Wastewater.jl](https://github.com/EpiAware/Wastewater.jl) relates infections to the concentration of a target in sewage.
 
 - [ReparameterisedDistributions.jl](https://reparameteriseddistributions.epiaware.org/stable/) builds the error in a concentration from its mean and spread.
 

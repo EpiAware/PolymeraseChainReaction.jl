@@ -1,7 +1,7 @@
 # Public API — PolymeraseChainReaction.jl
 
-Laboratory measurements by polymerase chain reaction (PCR), built from
-Distributions.jl objects.
+Work out what a measurement by polymerase chain reaction (PCR) says about the
+concentration in a sample, even when nothing is detected.
 
 # Examples
 
