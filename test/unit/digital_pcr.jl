@@ -131,4 +131,14 @@ end
     @test_throws "partitions must be" build(1.0; partitions = 0)
     @test_throws "microlitres" build(1.0; volume = 0.0)
     @test_throws UndefKeywordError digital_pcr(1.0, 100)
+    @test_throws "whole number" build(1.0; partitions = 100.5)
+end
+
+@testitem "partitions can be any type of whole number" begin
+    using Distributions
+
+    d = digital_pcr(5.0, 20_000; volume = 0.001)
+    for partitions in (20_000.0, Int32(20_000)), check_args in (true, false)
+        @test digital_pcr(5.0, partitions; volume = 0.001, check_args) === d
+    end
 end

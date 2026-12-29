@@ -109,3 +109,37 @@ end
     @test_throws "check_args = false" standard_curve(-1.0; settings...)
     @test_throws "check_args = false" digital_pcr(-1.0, 100; volume = 0.1)
 end
+
+@testitem "an array without a dot is told about the dot" begin
+    using PolymeraseChainReaction: digital_pcr_cv
+
+    several = [10.0, 20.0]
+    curve = (; intercept = 38.0, sd = 0.3)
+    for check_args in (true, false)
+        @test_throws "digital_pcr.(...)" digital_pcr(
+            several, 100; volume = 0.1, check_args
+        )
+        @test_throws "digital_pcr.(...)" digital_pcr(
+            10.0, [100, 200]; volume = 0.1, check_args
+        )
+        @test_throws "each keyword is one" digital_pcr.(
+            several, 100; volume = [0.1, 0.2], check_args
+        )
+        @test_throws "standard_curve.(...)" standard_curve(
+            several; curve..., check_args
+        )
+        for limit in ((), (5.0,), (detection(5.0),))
+            @test_throws "measured_concentration.(...)" measured_concentration(
+                several, 0.3, limit...; check_args
+            )
+        end
+        @test_throws "measured_concentration.(...)" measured_concentration(
+            10.0, 0.3, several; check_args
+        )
+        @test_throws "detection.(...)" detection(several; check_args)
+        @test_throws "detection.(...)" detection(100, several; check_args)
+    end
+    @test_throws "digital_pcr_cv.(...)" digital_pcr_cv(
+        several, 100; volume = 0.1
+    )
+end

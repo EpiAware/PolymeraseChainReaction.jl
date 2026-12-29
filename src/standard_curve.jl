@@ -27,6 +27,8 @@ ct = Normal(intercept + slope * log10(copies), sd)
 unless_empty(censored(ct; upper = cycles), copies)
 ```
 
+Write a reaction with no signal as `cycles`, 40 by default, where the machine
+gives a blank or "Undetermined".
 Give `missing` samples, which were never tested, no score at all.
 Broadcast over a series, as in
 `standard_curve.(copies; intercept = 38.0, sd = 0.3)`.
@@ -45,6 +47,7 @@ shifted needs its own `intercept`.
 - `sd`: the standard deviation between replicates, in cycles.
 - `slope`: the change in mean Ct for ten times as many copies, about -3.32 by
   default, which is a doubling at every cycle.
+  For an efficiency `e`, such as 0.95, it is `-1 / log10(1 + e)`.
 - `cycles`: the last cycle that the machine runs, 40 by default.
 - `check_args`: whether to throw for a value out of range, `true` by default.
   With `false` the result scores every value as -Inf, so a sampler that tries
@@ -77,6 +80,7 @@ function standard_curve(
         copies; intercept, sd, slope = -1 / log10(2), cycles = 40.0,
         check_args::Bool = true
     )
+    _refuse_arrays("standard_curve", copies, intercept, sd, slope, cycles)
     if check_args
         _check_standard_curve(copies, intercept, sd, slope, cycles)
         line, used = _line(copies, intercept, sd, slope), copies

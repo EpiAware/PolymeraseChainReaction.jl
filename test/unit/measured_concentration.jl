@@ -75,6 +75,9 @@ end
         LogNormal, 10.0, 0.3, detection(5.0); cv = 0.3
     )
     @test_throws order measured_concentration(10.0)
+    @test_throws "measured_concentration(LogNormal, concentration, cv)" begin
+        measured_concentration(10.0, 0.3, LogNormal)
+    end
     for limit in (-1.0, NaN, Inf)
         @test_throws "leave it out" measured_concentration(
             10.0, 0.3, limit

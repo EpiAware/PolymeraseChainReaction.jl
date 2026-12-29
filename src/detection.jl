@@ -34,6 +34,10 @@ It is for a laboratory that reports concentrations; when it reports the
 positive partitions, score them with [`digital_pcr`](@ref).
 Both forms broadcast, so each sample can have its own.
 
+Write `probability` with its name.
+`detection(20, 0.5)` is 20 partitions with a volume of 0.5, and not a limit of
+20.
+
 # Arguments
 
 - `limit`: the concentration at which `probability` of the samples are
@@ -74,6 +78,7 @@ true
 ```
 """
 function detection(limit; probability = 0.95, check_args::Bool = true)
+    _refuse_arrays("detection", limit, probability)
     if check_args
         _above_0(limit) || _throw_outside(
             "detection needs a limit above 0, the concentration at which " *
@@ -93,6 +98,7 @@ _detected_rate(limit, probability) = -log1p(-probability) / limit
 _valid_detection(limit, probability) = _above_0(limit) && 0 < probability < 1
 
 function detection(partitions, volume; check_args::Bool = true)
+    _refuse_arrays("detection", partitions, volume)
     if check_args
         _above_0(partitions) && _above_0(volume) || _throw_outside(
             "detection needs partitions and their volume above 0, as in " *
@@ -111,6 +117,7 @@ function measured_concentration(
         check_args::Bool = true, keywords...
     )
     _refuse_keywords(keywords)
+    _refuse_arrays("measured_concentration", concentration, cv)
     numbers = (concentration, cv, detected.rate)
     if check_args
         _check_concentration(concentration, cv)
@@ -182,6 +189,7 @@ julia> round.(digital_pcr_cv.([1, 100], 20_000; volume = 0.00085); digits = 3)
 ```
 """
 function digital_pcr_cv(concentration, partitions; volume, cv = 0)
+    _refuse_arrays("digital_pcr_cv", concentration, partitions, volume, cv)
     copies = concentration * volume
     return sqrt(cv^2 + expm1(copies) / (partitions * copies^2))
 end

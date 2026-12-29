@@ -20,6 +20,7 @@ Multiply in any dilution between the sample and that liquid yourself.
 Broadcast over a series, as in
 `digital_pcr.(concentrations, partitions; volume)`, with one number of
 partitions or one for each sample.
+A `missing` count has no score, so leave those samples out.
 When the concentrations follow a growth rate `r` that is being fitted, write
 them as `[c * exp(r * t) for t in 1:n]`.
 The form `c .* exp.(r .* (1:n))` gives Enzyme a gradient of 0 for `r`, with no
@@ -33,12 +34,14 @@ colleagues (Lison et al., 2026,
 
 - `concentration`: the expected copies per microlitre in the partitions, 0 or
   more.
-- `partitions`: the number of partitions the machine could read.
+- `partitions`: the number of partitions the machine could read, a whole
+  number.
 
 # Keyword Arguments
 
 - `volume`: the volume of one partition in microlitres, given by the maker of
   the machine, such as 0.00085.
+  Makers often state it in nanolitres; 0.85 nanolitres is 0.00085 microlitres.
 - `check_args`: whether to throw for a value out of range, `true` by default.
   With `false` the result scores every value as -Inf, so a sampler that tries
   one moves on.
@@ -68,14 +71,24 @@ true
 ```
 """
 function digital_pcr(concentration, partitions; volume, check_args::Bool = true)
+    _refuse_arrays("digital_pcr", concentration, partitions, volume)
     if check_args
         _check_digital_pcr(concentration, partitions, volume)
-        return DigitalPCR(concentration, partitions, volume)
+        return DigitalPCR(concentration, _whole(partitions), volume)
     end
     checked = _or_nan(
         (v, c, n) -> v, _valid_digital_pcr, volume, concentration, partitions
     )
-    return DigitalPCR(concentration, partitions, checked)
+    return DigitalPCR(concentration, _whole(partitions), checked)
+end
+
+# A file often gives whole numbers as `Float64`.
+_whole(partitions::Integer) = Int(partitions)
+function _whole(partitions)
+    isinteger(partitions) || throw(
+        ArgumentError("partitions must be a whole number, such as 20_000")
+    )
+    return Int(partitions)
 end
 
 function _valid_digital_pcr(volume, concentration, partitions)

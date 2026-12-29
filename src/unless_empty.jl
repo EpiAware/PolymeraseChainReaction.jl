@@ -153,6 +153,19 @@ function Distributions.quantile(d::UnlessEmpty, q::Real)
     return float(quantile(d.dist, clamp(p, 0, 1)))
 end
 
+# Without these the error is about `iterate`.
+Distributions.mean(::UnlessEmpty) = _throw_no_moment("mean")
+Distributions.var(::UnlessEmpty) = _throw_no_moment("variance")
+@noinline function _throw_no_moment(name)
+    throw(
+        ArgumentError(
+            "the $name of a measurement that can find nothing is not worked " *
+                "out here; use quantile(d, 0.5) for its middle, or draws " *
+                "from rand(d, 10_000)"
+        )
+    )
+end
+
 function Base.show(io::IO, d::UnlessEmpty)
     print(io, "unless_empty(", d.dist, ", ", d.copies, ")")
     return nothing
