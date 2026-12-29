@@ -2,6 +2,7 @@
 #
 # Quantitative PCR (qPCR) reports the cycle at which a signal appears, the Ct value.
 # This page is for anyone with Ct values, and assumes you know what a probability distribution is.
+# Besides PolymeraseChainReaction it loads Distributions, CairoMakie, AlgebraOfGraphics, DataFramesMeta and StableRNGs.
 #
 # ## More copies give an earlier signal
 #
