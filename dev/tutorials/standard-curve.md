@@ -28,7 +28,7 @@ draw(
 )
 ```
 
-![](psidaer.png){width=600px height=450px}
+![](tktlesl.png){width=600px height=450px}
 
 The points fall on a line until a reaction is expected to hold about one copy. Some of those hold none, and give no signal by the last cycle.
 
@@ -48,7 +48,7 @@ draw(
 )
 ```
 
-![](ovgpsfh.png){width=600px height=450px}
+![](whiokdo.png){width=600px height=450px}
 
 With 2 copies expected about one reaction in seven gives no signal, and with 10 almost none do.
 
@@ -82,6 +82,6 @@ draw(
 )
 ```
 
-![](fspdatu.png){width=600px height=450px}
+![](cxzqilv.png){width=600px height=450px}
 
 Three signals near cycle 35 mean about 8 copies. One signal near cycle 38 means about 1, and the two reactions without a signal are part of the evidence.
