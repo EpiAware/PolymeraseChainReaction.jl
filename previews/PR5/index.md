@@ -1,13 +1,15 @@
 # PolymeraseChainReaction
 
-PolymeraseChainReaction is a Julia package for laboratory measurements made by polymerase chain reaction (PCR).
+Work out what a measurement by polymerase chain reaction (PCR) says about the concentration in a sample, even when nothing is detected.
 
 ## Why PolymeraseChainReaction?
-- A machine reports a count of partitions, and the concentration of the target has to be worked out from it.
+- Relate the count of positive partitions that a machine reports to the concentration of the target.
 
-- Samples with no positive partitions, or with all of them positive, still say something, and are often dropped.
+- Keep samples with no positive partitions, or with all of them positive, which still say something and are often dropped.
 
-- Sewage, clinical and other studies all need this step, so it is here as an ordinary Distributions.jl distribution to use in a model of your own.
+- Treat Ct values, and concentrations with a limit of detection, in the same way as counts.
+
+- Use each one in a model of your own, for sewage, clinical or other samples, as an ordinary Distributions.jl distribution.
 
 ## Installation
 
@@ -60,19 +62,20 @@ draw(
 )
 ```
 
-![](kmnscwc.png){width=600px height=326px}
+![](lbmowbv.png){width=600px height=326px}
 
 The count rises with the concentration until almost every partition is positive. Beyond that it says little about the concentration, and the sample should be diluted. The number of partitions and their volume come from the machine.
 
 The other measurements work in the same way: give what is in the sample, and get the distribution of what is reported.
 
-| The laboratory reports                        | Use                                                           |
-|:--------------------------------------------- |:------------------------------------------------------------- |
-| Positive partitions                           | `digital_pcr(concentration, partitions; volume)`              |
-| Ct values from quantitative PCR (qPCR)        | `standard_curve(copies; intercept, sd)`                       |
-| A concentration                               | `measured_concentration(concentration; cv)`                   |
-| A concentration, or the lowest one reported   | `measured_concentration(concentration, limit; cv)`            |
-| A concentration, or 0 when it is not detected | `measured_concentration(concentration, detection(limit); cv)` |
+| The laboratory reports                                       | Use                                                                        |
+|:------------------------------------------------------------ |:-------------------------------------------------------------------------- |
+| Positive partitions                                          | `digital_pcr(concentration, partitions; volume)`                           |
+| Ct values from quantitative PCR (qPCR)                       | `standard_curve(copies; intercept, sd)`                                    |
+| A concentration                                              | `measured_concentration(concentration, cv)`                                |
+| A concentration, or the lowest one reported                  | `measured_concentration(concentration, cv, limit)`                         |
+| A concentration, or 0 when it is not detected                | `measured_concentration(concentration, cv, detection(limit))`              |
+| The same, from digital PCR with a known number of partitions | `measured_concentration(concentration, cv, detection(partitions, volume))` |
 
 ## Related packages
 - [EpiSewer](https://github.com/adrian-lison/EpiSewer) by Adrian Lison and colleagues models PCR measurements of wastewater in R, and [EpiSewer.jl](https://github.com/seabbs/EpiSewer.jl) is its Julia port.

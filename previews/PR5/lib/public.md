@@ -1,7 +1,7 @@
 # Public API — PolymeraseChainReaction.jl
 
-Laboratory measurements by polymerase chain reaction (PCR), built from
-Distributions.jl objects.
+Work out what a measurement by polymerase chain reaction (PCR) says about the
+concentration in a sample, even when nothing is detected.
 
 # Examples
 
@@ -14,6 +14,9 @@ logpdf(positives, 1_620)
 ## `detection`
 
 Build a limit of detection at which a given share of samples is detected.
+
+    detection(limit; probability = 0.95, check_args = true)
+    detection(partitions, volume; check_args = true)
 
 A laboratory often states the lowest concentration that it detects 95% of the
 time.
@@ -30,32 +33,49 @@ a sample is to be missed.
 The model is the one EpiSewer by Adrian Lison and colleagues uses (Lison et
 al., 2026,
 [doi:10.1038/s41467-026-75380-3](https://doi.org/10.1038/s41467-026-75380-3)).
-For digital PCR, ``r`` is the number of partitions times their volume, and
-[`digital_pcr`](@ref) scores the count itself.
+For digital PCR, ``r`` is the number of partitions times their volume, which
+the second form takes.
+It is for a laboratory that reports concentrations; when it reports the
+positive partitions, score them with [`digital_pcr`](@ref).
+Both forms broadcast, so each sample can have its own.
 
 # Arguments
 
 - `limit`: the concentration at which `probability` of the samples are
   detected, above 0.
+- `partitions`: the number of partitions the machine could read, above 0.
+- `volume`: the volume of one partition, above 0.
+  Its unit is that of the concentration: microlitres for copies per
+  microlitre.
 
 # Keyword Arguments
 
 - `probability`: the share of samples detected at `limit`, 0.95 by default.
+- `check_args`: whether to throw for a value out of range, `true` by default.
+  With `false` a distribution built with the result scores every value as
+  -Inf, so a sampler that tries one moves on.
+  Use it in a fit.
 
 # Throws
 
-- `ArgumentError` when `limit` is not above 0 and finite, or `probability` is
-  not between 0 and 1.
+- `ArgumentError`, with `check_args = true`, when `limit` is not above 0 and
+  finite, `probability` is not between 0 and 1, or `partitions` or `volume` is
+  not above 0 and finite.
 
 # Examples
 
 ```jldoctest
 julia> using Distributions
 
-julia> d = measured_concentration(50.0, detection(50.0); cv = 0.3);
+julia> d = measured_concentration(50.0, 0.3, detection(50.0));
 
 julia> round(pdf(d, 0); digits = 4)
 0.05
+
+julia> d = measured_concentration(0.1, 0.3, detection(20_000, 0.00085));
+
+julia> pdf(d, 0) ≈ pdf(digital_pcr(0.1, 20_000; volume = 0.00085), 0)
+true
 ```
 
 ## `digital_pcr`
@@ -100,11 +120,15 @@ colleagues (Lison et al., 2026,
 
 - `volume`: the volume of one partition in microlitres, given by the maker of
   the machine, such as 0.00085.
+- `check_args`: whether to throw for a value out of range, `true` by default.
+  With `false` the result scores every value as -Inf, so a sampler that tries
+  one moves on.
+  Use it in a fit.
 
 # Throws
 
-- `ArgumentError` when `concentration` is negative or not finite, or
-  `partitions` or `volume` is not above 0.
+- `ArgumentError`, with `check_args = true`, when `concentration` is negative
+  or not finite, or `partitions` or `volume` is not above 0.
 
 # Examples
 
@@ -140,8 +164,8 @@ where the second term is the chance in the count and `cv` the error from
 everything before the machine.
 It is large when copies are few, and again when nearly every partition is
 positive.
-Give the result to [`measured_concentration`](@ref) as its `cv`, one sample at
-a time.
+Give the result to [`measured_concentration`](@ref) as its `cv`.
+Both broadcast, so each sample can have its own.
 The form follows EpiSewer by Adrian Lison and colleagues, which also averages
 the second term over the error before the machine.
 
@@ -171,8 +195,8 @@ julia> round.(digital_pcr_cv.([1, 100], 20_000; volume = 0.00085); digits = 3)
 
 Build the distribution of the concentration a laboratory reports.
 
-    measured_concentration(concentration[, limit]; cv)
-    measured_concentration(family, concentration[, limit]; cv)
+    measured_concentration(concentration, cv[, limit])
+    measured_concentration(family, concentration, cv[, limit])
 
 Use this when the laboratory reports a concentration and not the counts or
 cycles behind it.
@@ -196,8 +220,8 @@ Distributions does not define.
 Units are yours: `concentration` and `limit` share one, such as copies per
 litre, and the result is in the same unit.
 Broadcast over a series, as in
-`measured_concentration.(concentrations, limits; cv = 0.3)`, with one limit or
-one for each sample.
+`measured_concentration.(concentrations, 0.3, limits)`, with one `cv` and one
+`limit`, or one for each sample.
 
 The measurement with a percentage error follows EpiSewer by Adrian Lison and
 colleagues (Lison et al., 2026,
@@ -207,7 +231,10 @@ colleagues (Lison et al., 2026,
 
 - `family`: a family that `reparameterise` can build from a `mean` and an
   `sd`, such as `Gamma`, the default, or `LogNormal`.
-- `concentration`: the concentration in the sample, above 0.
+- `concentration`: the concentration in the sample, 0 or more.
+  At 0 every measurement is 0, or `limit` when there is one.
+- `cv`: the coefficient of variation, the standard deviation of the error as
+  a share of `concentration`; 0.3 is an error of 30%.
 - `limit`: the lowest concentration the laboratory reports, 0 or more, or a
   [`detection`](@ref) for a chance of detection that rises with the
   concentration.
@@ -216,29 +243,32 @@ colleagues (Lison et al., 2026,
 
 # Keyword Arguments
 
-- `cv`: the coefficient of variation, the standard deviation of the error as
-  a share of `concentration`; 0.3 is an error of 30%.
+- `check_args`: whether to throw for a value out of range, `true` by default.
+  With `false` the result scores every value as -Inf, so a sampler that tries
+  one moves on.
+  Use it in a fit.
 
 # Throws
 
-- `ArgumentError` when `concentration` or `cv` is not above 0 and finite, or
-  `limit` is negative or not finite.
+- `ArgumentError`, with `check_args = true`, when `concentration` or `limit` is
+  negative, `cv` is not above 0, or any of them is not finite.
+- `ArgumentError` when `cv` is left out or written as a keyword.
 
 # Examples
 
 ```jldoctest
 julia> using Distributions
 
-julia> d = measured_concentration(5.0e4; cv = 0.3)
+julia> d = measured_concentration(5.0e4, 0.3)
 reparameterise(Gamma; mean = 50000.0, sd = 15000.0)
   native: Gamma(11.11111111111111, 4500.0)
 
-julia> limited = measured_concentration(5.0e4, 4.0e4; cv = 0.3);
+julia> limited = measured_concentration(5.0e4, 0.3, 4.0e4);
 
 julia> logpdf(limited, 4.0e4) ≈ logcdf(d, 4.0e4)
 true
 
-julia> measured_concentration(LogNormal, 5.0e4; cv = 0.3) isa
+julia> measured_concentration(LogNormal, 5.0e4, 0.3) isa
            ContinuousUnivariateDistribution
 true
 ```
@@ -292,11 +322,16 @@ shifted needs its own `intercept`.
 - `slope`: the change in mean Ct for ten times as many copies, about -3.32 by
   default, which is a doubling at every cycle.
 - `cycles`: the last cycle that the machine runs, 40 by default.
+- `check_args`: whether to throw for a value out of range, `true` by default.
+  With `false` the result scores every value as -Inf, so a sampler that tries
+  one moves on.
+  Use it in a fit.
 
 # Throws
 
-- `ArgumentError` when `copies` is negative or not finite, `sd` or `cycles` is
-  not above 0, or `slope` is not below 0.
+- `ArgumentError`, with `check_args = true`, when `copies` is
+  negative, `sd` or `cycles` is not above 0, `slope` is not below 0, or any
+  of them or `intercept` is not finite.
 
 # Examples
 
@@ -333,10 +368,18 @@ correctly when copies are many and it is very unlikely.
   distribution `censored` at one end.
 - `copies`: the expected number of copies, 0 or more.
 
+# Keyword Arguments
+
+- `check_args`: whether to throw for a value out of range, `true` by default.
+  With `false` the result scores every value as -Inf, so a sampler that tries
+  one moves on.
+  Use it in a fit.
+
 # Throws
 
-- `ArgumentError` when `dist` is not censored at exactly one end, or `copies`
-  is negative or `NaN`.
+- `ArgumentError` when `dist` is not censored at exactly one end.
+- `ArgumentError`, with `check_args = true`, when `copies` is negative or not
+  finite.
 
 # Examples
 
