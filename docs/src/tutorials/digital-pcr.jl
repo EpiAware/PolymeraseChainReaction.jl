@@ -4,7 +4,7 @@
 # A partition turns positive when it holds at least one copy of the target, the genetic material that the laboratory looks for.
 # The machine reports how many did.
 # This page is for anyone with such counts, and assumes you know what a probability distribution is.
-# Besides PolymeraseChainReaction it loads Distributions, CairoMakie, AlgebraOfGraphics and DataFramesMeta.
+# The examples below also use Distributions, CairoMakie, AlgebraOfGraphics and DataFramesMeta.
 #
 # ## The count levels off
 #

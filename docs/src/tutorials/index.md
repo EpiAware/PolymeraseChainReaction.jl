@@ -4,7 +4,7 @@
 
 This page is for a first look at the package.
 `digital_pcr` gives the distribution of the number of positive partitions, from the concentration in copies per microlitre.
-It also loads Distributions, AlgebraOfGraphics and CairoMakie.
+The example below also uses Distributions, AlgebraOfGraphics and CairoMakie.
 
 ```@example first
 using PolymeraseChainReaction, Distributions

@@ -21,25 +21,9 @@ Work out what a measurement by polymerase chain reaction (PCR) says about the co
 
 ## Installation
 
-With Julia 1.13 or later:
-
 ```julia
 using Pkg
-Pkg.add(url = "https://github.com/EpiAware/PolymeraseChainReaction.jl")
-```
-
-With Julia 1.12, clone the repository:
-
-```sh
-git clone https://github.com/EpiAware/PolymeraseChainReaction.jl
-```
-
-Then, from the folder that holds the clone, instantiate its environment:
-
-```julia
-using Pkg
-Pkg.activate("PolymeraseChainReaction.jl")
-Pkg.instantiate()
+Pkg.add("PolymeraseChainReaction")
 ```
 
 ## Getting started
@@ -48,7 +32,7 @@ The [tutorial](https://polymerasechainreaction.epiaware.org/dev/tutorials/digita
 
 Digital PCR splits a sample into thousands of tiny partitions, and reports how many held any of the target, the genetic material that the laboratory looks for.
 `digital_pcr` gives the distribution of that number, from the concentration in copies per microlitre.
-The example also loads Distributions, AlgebraOfGraphics and CairoMakie, so add those too.
+The example below also uses Distributions, AlgebraOfGraphics and CairoMakie.
 
 ```julia
 using PolymeraseChainReaction, Distributions
