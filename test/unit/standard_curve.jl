@@ -78,6 +78,19 @@ end
     @test_throws UndefKeywordError standard_curve(1.0; sd = 0.3)
 end
 
+@testitem "a measurement that can find nothing says it has no mean" begin
+    using Distributions
+
+    for d in (
+            standard_curve(2.0; intercept = 38.0, sd = 0.3),
+            measured_concentration(10.0, 0.3, detection(20.0)),
+        )
+        @test_throws "the mean of" mean(d)
+        @test_throws "the variance of" var(d)
+        @test_throws "quantile(d, 0.5)" std(d)
+    end
+end
+
 @testitem "unless_empty needs one limit" begin
     using Distributions
     using PolymeraseChainReaction: unless_empty

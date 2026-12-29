@@ -11,6 +11,8 @@ The reported concentration has mean `concentration` and standard deviation
 It is a `Gamma` unless you give another `family`.
 A sample below `limit` is reported as the limit itself, and scored by the
 probability of being at or below it.
+Where your data have a 0 or a blank for such a sample, write the limit in its
+place, as any value below the limit scores -Inf.
 This is
 
 ```julia
@@ -84,6 +86,7 @@ function measured_concentration(
         check_args::Bool = true, keywords...
     )
     _refuse_keywords(keywords)
+    _refuse_arrays("measured_concentration", concentration, cv)
     check_args && _check_concentration(concentration, cv)
     sd = check_args ? cv * concentration :
         _or_nan(*, _valid_concentration, concentration, cv)
@@ -94,6 +97,7 @@ function measured_concentration(
         check_args::Bool = true, keywords...
     )
     _refuse_keywords(keywords)
+    _refuse_arrays("measured_concentration", concentration, cv, limit)
     if check_args
         _check_limit(limit)
         d = measured_concentration(family, concentration, cv)
@@ -126,6 +130,18 @@ function measured_concentration(
         family::Type{<:Distribution}, concentration; keywords...
     )
     return _throw_order()
+end
+
+# With the family last.
+function measured_concentration(
+        concentration::Real, cv::Real, family::Type{<:Distribution}; keywords...
+    )
+    throw(
+        ArgumentError(
+            "the family comes first: write " *
+                "measured_concentration($(nameof(family)), concentration, cv)"
+        )
+    )
 end
 
 _refuse_keywords(keywords) = isempty(keywords) ? nothing : _throw_order()

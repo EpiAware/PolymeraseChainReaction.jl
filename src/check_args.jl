@@ -2,6 +2,20 @@
 _from_0(x) = x >= 0 && isfinite(x)
 _above_0(x) = x > 0 && isfinite(x)
 
+# Arrays need a dot after the function's name. The types alone decide this.
+_refuse_arrays(name) = nothing
+_refuse_arrays(name, number, others...) = _refuse_arrays(name, others...)
+@noinline function _refuse_arrays(name, ::AbstractArray, others...)
+    throw(
+        ArgumentError(
+            "$name takes one number for each argument. For several, put a " *
+                "dot after its name, as in $name.(...), where arguments " *
+                "before the semicolon can be arrays and each keyword is " *
+                "one number for all of them"
+        )
+    )
+end
+
 @noinline function _throw_outside(message)
     throw(
         ArgumentError(

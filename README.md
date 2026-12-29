@@ -61,6 +61,7 @@ logpdf(positives, 1_620)             # how well a count of 1,620 fits
 
 concentration = exp10.(0:0.05:4.5)
 counts = digital_pcr.(concentration, 20_000; volume = 0.00085)
+concentration[argmax(logpdf.(counts, 1_620))]   # 100 fits 1,620 best
 expected = mean.(counts)
 draw(
     data((; concentration, expected)) * mapping(:concentration, :expected) *
@@ -74,6 +75,7 @@ draw(
 
 ![Expected positive partitions](docs/src/assets/readme-positives.png)
 
+The dot after `digital_pcr` gives one distribution for each concentration.
 The count rises with the concentration until almost every partition is positive.
 Beyond that it says little about the concentration, and the sample should be diluted.
 The number of partitions and their volume come from the machine.
