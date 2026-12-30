@@ -2,7 +2,7 @@
 
 ## A first example
 
-This page is for a first look at the package. `digital_pcr` gives the distribution of the number of positive partitions, from the concentration in copies per microlitre. It also loads Distributions, AlgebraOfGraphics and CairoMakie.
+This page is for a first look at the package. `digital_pcr` gives the distribution of the number of positive partitions, from the concentration in copies per microlitre. The example below also uses Distributions, AlgebraOfGraphics and CairoMakie.
 
 ```julia
 using PolymeraseChainReaction, Distributions
@@ -18,7 +18,7 @@ draw(
 )
 ```
 
-![](puxhwpw.png){width=600px height=325px}
+![](nhpgxrh.png){width=600px height=325px}
 
 Nine in ten counts fall within about 65 of the expected 1,630, by chance alone.
 
@@ -34,7 +34,7 @@ draw(
 )
 ```
 
-![](mqbiujo.png){width=600px height=325px}
+![](eqbobod.png){width=600px height=325px}
 
 With an error of 10%, a sample at 100 copies per microlitre is mostly reported as between 80 and 120.
 

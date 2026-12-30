@@ -1,6 +1,6 @@
 # Digital PCR
 
-Digital PCR splits a sample into thousands of tiny partitions. A partition turns positive when it holds at least one copy of the target, the genetic material that the laboratory looks for. The machine reports how many did. This page is for anyone with such counts, and assumes you know what a probability distribution is. Besides PolymeraseChainReaction it loads Distributions, CairoMakie, AlgebraOfGraphics and DataFramesMeta.
+Digital PCR splits a sample into thousands of tiny partitions. A partition turns positive when it holds at least one copy of the target, the genetic material that the laboratory looks for. The machine reports how many did. This page is for anyone with such counts, and assumes you know what a probability distribution is. The examples below also use Distributions, CairoMakie, AlgebraOfGraphics and DataFramesMeta.
 
 ## The count levels off
 
@@ -24,7 +24,7 @@ draw(
 )
 ```
 
-![](lshuywk.png){width=600px height=450px}
+![](fdjkbyv.png){width=600px height=450px}
 
 Above about 5,000 copies per microlitre almost every partition is positive. The count then says little about the concentration, and the sample should be diluted.
 
@@ -59,7 +59,7 @@ draw(
 )
 ```
 
-![](ecylela.png){width=600px height=450px}
+![](axcfrtp.png){width=600px height=450px}
 
 A count of 20 leaves a wide range of concentrations, because chance decides how many copies were drawn. The two larger counts each fix the concentration closely.
 
@@ -91,6 +91,6 @@ draw(
 )
 ```
 
-![](ppjrlxt.png){width=600px height=450px}
+![](cdknyxf.png){width=600px height=450px}
 
 Undiluted, twice the concentration adds only about 1% to the count, as almost every partition is already positive. Diluted 50 times it gives nearly twice the count, which tells the two apart.

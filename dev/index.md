@@ -13,32 +13,16 @@ Work out what a measurement by polymerase chain reaction (PCR) says about the co
 
 ## Installation
 
-With Julia 1.13 or later:
-
 ```julia
 using Pkg
-Pkg.add(url = "https://github.com/EpiAware/PolymeraseChainReaction.jl")
-```
-
-With Julia 1.12, clone the repository:
-
-```sh
-git clone https://github.com/EpiAware/PolymeraseChainReaction.jl
-```
-
-Then, from the folder that holds the clone, instantiate its environment:
-
-```julia
-using Pkg
-Pkg.activate("PolymeraseChainReaction.jl")
-Pkg.instantiate()
+Pkg.add("PolymeraseChainReaction")
 ```
 
 ## Getting started
 
 The [tutorial](/tutorials/digital-pcr#digital-pcr) shows what a count says about the concentration.
 
-Digital PCR splits a sample into thousands of tiny partitions, and reports how many held any of the target, the genetic material that the laboratory looks for. `digital_pcr` gives the distribution of that number, from the concentration in copies per microlitre. The example also loads Distributions, AlgebraOfGraphics and CairoMakie, so add those too.
+Digital PCR splits a sample into thousands of tiny partitions, and reports how many held any of the target, the genetic material that the laboratory looks for. `digital_pcr` gives the distribution of that number, from the concentration in copies per microlitre. The example below also uses Distributions, AlgebraOfGraphics and CairoMakie.
 
 ```julia
 using PolymeraseChainReaction, Distributions
@@ -63,7 +47,7 @@ draw(
 )
 ```
 
-![](chgbgkz.png){width=600px height=326px}
+![](lgbicqu.png){width=600px height=326px}
 
 The dot after `digital_pcr` gives one distribution for each concentration. The count rises with the concentration until almost every partition is positive. Beyond that it says little about the concentration, and the sample should be diluted. The number of partitions and their volume come from the machine.
 
