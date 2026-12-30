@@ -2,7 +2,7 @@
 
 ## A first example
 
-This page is for a first look at the package. `digital_pcr` gives the distribution of the number of positive partitions, from the concentration in copies per microlitre.
+This page is for a first look at the package. `digital_pcr` gives the distribution of the number of positive partitions, from the concentration in copies per microlitre. The example below also uses Distributions, AlgebraOfGraphics and CairoMakie.
 
 ```julia
 using PolymeraseChainReaction, Distributions
@@ -18,7 +18,7 @@ draw(
 )
 ```
 
-![](rbovmjy.png){width=600px height=325px}
+![](etlcbkg.png){width=600px height=325px}
 
 Nine in ten counts fall within about 65 of the expected 1,630, by chance alone.
 
@@ -30,13 +30,13 @@ density = pdf.(measured_concentration(100, 0.1), concentration)
 draw(
     data((; concentration, density)) * mapping(:concentration, :density) *
         visual(Lines);
-    axis = (xlabel = "Reported concentration", ylabel = "Density", height = 250)
+    axis = (xlabel = "Reported copies per microlitre", ylabel = "Density", height = 250)
 )
 ```
 
-![](cuwxekd.png){width=600px height=325px}
+![](ilvxqpd.png){width=600px height=325px}
 
-With an error of 10%, a sample at 100 copies is mostly reported as between 80 and 120.
+With an error of 10%, a sample at 100 copies per microlitre is mostly reported as between 80 and 120.
 
 ## Tutorials
 - [Digital PCR](/tutorials/digital-pcr#digital-pcr) shows what a count says about the concentration.
