@@ -39,6 +39,10 @@ It is for a laboratory that reports concentrations; when it reports the
 positive partitions, score them with [`digital_pcr`](@ref).
 Both forms broadcast, so each sample can have its own.
 
+Write `probability` with its name.
+`detection(20, 0.5)` is 20 partitions with a volume of 0.5, and not a limit of
+20.
+
 # Arguments
 
 - `limit`: the concentration at which `probability` of the samples are
@@ -101,10 +105,7 @@ Multiply in any dilution between the sample and that liquid yourself.
 Broadcast over a series, as in
 `digital_pcr.(concentrations, partitions; volume)`, with one number of
 partitions or one for each sample.
-When the concentrations follow a growth rate `r` that is being fitted, write
-them as `[c * exp(r * t) for t in 1:n]`.
-The form `c .* exp.(r .* (1:n))` gives Enzyme a gradient of 0 for `r`, with no
-error.
+A `missing` count has no score, so leave those samples out.
 
 Scoring the positive partitions follows EpiSewer by Adrian Lison and
 colleagues (Lison et al., 2026,
@@ -114,12 +115,14 @@ colleagues (Lison et al., 2026,
 
 - `concentration`: the expected copies per microlitre in the partitions, 0 or
   more.
-- `partitions`: the number of partitions the machine could read.
+- `partitions`: the number of partitions the machine could read, a whole
+  number.
 
 # Keyword Arguments
 
 - `volume`: the volume of one partition in microlitres, given by the maker of
   the machine, such as 0.00085.
+  Makers often state it in nanolitres; 0.85 nanolitres is 0.00085 microlitres.
 - `check_args`: whether to throw for a value out of range, `true` by default.
   With `false` the result scores every value as -Inf, so a sampler that tries
   one moves on.
@@ -205,6 +208,8 @@ The reported concentration has mean `concentration` and standard deviation
 It is a `Gamma` unless you give another `family`.
 A sample below `limit` is reported as the limit itself, and scored by the
 probability of being at or below it.
+Where your data have a 0 or a blank for such a sample, write the limit in its
+place, as any value below the limit scores -Inf.
 This is
 
 ```julia
@@ -303,6 +308,8 @@ ct = Normal(intercept + slope * log10(copies), sd)
 unless_empty(censored(ct; upper = cycles), copies)
 ```
 
+Write a reaction with no signal as `cycles`, 40 by default, where the machine
+gives a blank or "Undetermined".
 Give `missing` samples, which were never tested, no score at all.
 Broadcast over a series, as in
 `standard_curve.(copies; intercept = 38.0, sd = 0.3)`.
@@ -321,6 +328,7 @@ shifted needs its own `intercept`.
 - `sd`: the standard deviation between replicates, in cycles.
 - `slope`: the change in mean Ct for ten times as many copies, about -3.32 by
   default, which is a doubling at every cycle.
+  For an efficiency `e`, such as 0.95, it is `-1 / log10(1 + e)`.
 - `cycles`: the last cycle that the machine runs, 40 by default.
 - `check_args`: whether to throw for a value out of range, `true` by default.
   With `false` the result scores every value as -Inf, so a sampler that tries

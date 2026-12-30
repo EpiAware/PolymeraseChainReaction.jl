@@ -13,32 +13,16 @@ Work out what a measurement by polymerase chain reaction (PCR) says about the co
 
 ## Installation
 
-With Julia 1.13 or later:
-
 ```julia
 using Pkg
-Pkg.add(url = "https://github.com/EpiAware/PolymeraseChainReaction.jl")
-```
-
-With Julia 1.12, clone the repository:
-
-```sh
-git clone https://github.com/EpiAware/PolymeraseChainReaction.jl
-```
-
-Then, from the folder that holds the clone, instantiate its environment:
-
-```julia
-using Pkg
-Pkg.activate("PolymeraseChainReaction.jl")
-Pkg.instantiate()
+Pkg.add("PolymeraseChainReaction")
 ```
 
 ## Getting started
 
 The [tutorial](/tutorials/digital-pcr#digital-pcr) shows what a count says about the concentration.
 
-Digital PCR splits a sample into thousands of tiny partitions, and reports how many held any of the target, the genetic material that the laboratory looks for. `digital_pcr` gives the distribution of that number, from the concentration in copies per microlitre.
+Digital PCR splits a sample into thousands of tiny partitions, and reports how many held any of the target, the genetic material that the laboratory looks for. `digital_pcr` gives the distribution of that number, from the concentration in copies per microlitre. The example below also uses Distributions, AlgebraOfGraphics and CairoMakie.
 
 ```julia
 using PolymeraseChainReaction, Distributions
@@ -51,6 +35,7 @@ logpdf(positives, 1_620)             # how well a count of 1,620 fits
 
 concentration = exp10.(0:0.05:4.5)
 counts = digital_pcr.(concentration, 20_000; volume = 0.00085)
+concentration[argmax(logpdf.(counts, 1_620))]   # 100 fits 1,620 best
 expected = mean.(counts)
 draw(
     data((; concentration, expected)) * mapping(:concentration, :expected) *
@@ -62,9 +47,9 @@ draw(
 )
 ```
 
-![](tmqrruw.png){width=600px height=326px}
+![](wahnkdj.png){width=600px height=326px}
 
-The count rises with the concentration until almost every partition is positive. Beyond that it says little about the concentration, and the sample should be diluted. The number of partitions and their volume come from the machine.
+The dot after `digital_pcr` gives one distribution for each concentration. The count rises with the concentration until almost every partition is positive. Beyond that it says little about the concentration, and the sample should be diluted. The number of partitions and their volume come from the machine.
 
 The other measurements work in the same way: give what is in the sample, and get the distribution of what is reported.
 
@@ -80,7 +65,7 @@ The other measurements work in the same way: give what is in the sample, and get
 ## Related packages
 - [EpiSewer](https://github.com/adrian-lison/EpiSewer) by Adrian Lison and colleagues models PCR measurements of wastewater in R, and [EpiSewer.jl](https://github.com/seabbs/EpiSewer.jl) is its Julia port.
 
-- Wastewater.jl relates infections to the concentration of a target in sewage.
+- [Wastewater.jl](https://github.com/EpiAware/Wastewater.jl) relates infections to the concentration of a target in sewage.
 
 - [ReparameterisedDistributions.jl](https://reparameteriseddistributions.epiaware.org/stable/) builds the error in a concentration from its mean and spread.
 
@@ -88,6 +73,12 @@ The other measurements work in the same way: give what is in the sample, and get
 
 ## Where to learn more
 - [GitHub Repository](https://github.com/EpiAware/PolymeraseChainReaction.jl)
+
+## Contributors
+
+Thanks to everyone who has contributed.
+
+      Sam Abbott💻
 
 ## Contributing
 

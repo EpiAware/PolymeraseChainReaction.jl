@@ -1,6 +1,6 @@
 # Ct values
 
-Quantitative PCR (qPCR) reports the cycle at which a signal appears, the Ct value. This page is for anyone with Ct values, and assumes you know what a probability distribution is.
+Quantitative PCR (qPCR) reports the cycle at which a signal appears, the Ct value. This page is for anyone with Ct values, and assumes you know what a probability distribution is. The examples below also use Distributions, CairoMakie, AlgebraOfGraphics, DataFramesMeta and StableRNGs.
 
 ## More copies give an earlier signal
 
@@ -28,7 +28,7 @@ draw(
 )
 ```
 
-![](tnbiaep.png){width=600px height=450px}
+![](xqyycja.png){width=600px height=450px}
 
 The points fall on a line until a reaction is expected to hold about one copy. Some of those hold none, and give no signal by the last cycle.
 
@@ -48,7 +48,7 @@ draw(
 )
 ```
 
-![](wqhwxht.png){width=600px height=450px}
+![](kkmzrjo.png){width=600px height=450px}
 
 With 2 copies expected about one reaction in seven gives no signal, and with 10 almost none do.
 
@@ -82,6 +82,6 @@ draw(
 )
 ```
 
-![](ukgokyd.png){width=600px height=450px}
+![](jlzjmhd.png){width=600px height=450px}
 
 Three signals near cycle 35 mean about 8 copies. One signal near cycle 38 means about 1, and the two reactions without a signal are part of the evidence.

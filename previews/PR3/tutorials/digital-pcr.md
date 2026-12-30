@@ -1,6 +1,6 @@
 # Digital PCR
 
-Digital PCR splits a sample into thousands of tiny partitions. A partition turns positive when it holds at least one copy of the target, the genetic material that the laboratory looks for. The machine reports how many did. This page is for anyone with such counts, and assumes you know what a probability distribution is.
+Digital PCR splits a sample into thousands of tiny partitions. A partition turns positive when it holds at least one copy of the target, the genetic material that the laboratory looks for. The machine reports how many did. This page is for anyone with such counts, and assumes you know what a probability distribution is. The examples below also use Distributions, CairoMakie, AlgebraOfGraphics and DataFramesMeta.
 
 ## The count levels off
 
@@ -24,7 +24,7 @@ draw(
 )
 ```
 
-![](agjigcz.png){width=600px height=450px}
+![](ctmojyo.png){width=600px height=450px}
 
 Above about 5,000 copies per microlitre almost every partition is positive. The count then says little about the concentration, and the sample should be diluted.
 
@@ -59,7 +59,7 @@ draw(
 )
 ```
 
-![](wcpcuig.png){width=600px height=450px}
+![](psfmkpi.png){width=600px height=450px}
 
 A count of 20 leaves a wide range of concentrations, because chance decides how many copies were drawn. The two larger counts each fix the concentration closely.
 
@@ -70,12 +70,27 @@ The concentration is that of the liquid in the partitions. If the sample was dil
 ```julia
 in_sample = 5_000.0     # copies per microlitre
 dilution = 1 / 50       # one part of sample in 50
-positives = digital_pcr(in_sample * dilution, partitions; volume)
-quantile.(positives, (0.05, 0.95))
+twice = [in_sample, 2 * in_sample]
+dilution_df = DataFrame(
+    copies = repeat(string.(Int.(twice)), 2),
+    sample = repeat(["Undiluted", "Diluted 50 times"], inner = 2),
+    positives = mean.(
+        digital_pcr.([twice; twice .* dilution], partitions; volume)
+    )
+)
+draw(
+    data(dilution_df) *
+        mapping(
+        :copies => sorter(string.(Int.(twice))), :positives,
+        col = :sample => sorter("Undiluted", "Diluted 50 times")
+    ) * visual(BarPlot);
+    axis = (
+        xlabel = "Copies per microlitre of sample",
+        ylabel = "Expected positives",
+    )
+)
 ```
 
-```ansi
-(1566, 1694)
-```
+![](zeadxwm.png){width=600px height=450px}
 
-The sample holds 5,000 copies per microlitre, where the count has almost levelled off. Diluted 50 times it gives about 1,600 positives, where the count still rises with the concentration.
+Undiluted, twice the concentration adds only about 1% to the count, as almost every partition is already positive. Diluted 50 times it gives nearly twice the count, which tells the two apart.
