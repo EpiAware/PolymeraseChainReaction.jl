@@ -18,7 +18,7 @@ using Distributions: Distributions, Binomial, ContinuousUnivariateDistribution,
     DiscreteUnivariateDistribution, Distribution, Gamma, Normal, Truncated,
     censored,
     entropy, insupport, kurtosis, logccdf, logcdf, logpdf, mean, mode, params,
-    partype, quantile, skewness, var
+    partype, quantile, skewness, truncated, var
 using DocStringExtensions: @template, DOCSTRING, EXPORTS, IMPORTS,
     TYPEDEF, TYPEDFIELDS, TYPEDSIGNATURES
 using EpiAwareADTools: EpiAwareADTools, ccdf_ad_safe, cdf_ad_safe,
@@ -34,7 +34,8 @@ using SpecialFunctions: logabsbinomial
 # docstrings are defined (see src/docstrings.jl).
 include("docstrings.jl")
 
-export detection, digital_pcr, measured_concentration, standard_curve
+export detection, detection_probability, digital_pcr, measured_concentration,
+    standard_curve, when_detected
 public digital_pcr_cv, unless_empty
 
 include("on_replay.jl")
@@ -46,6 +47,7 @@ include("unless_empty.jl")
 include("truncated.jl")
 include("standard_curve.jl")
 include("detection.jl")
+include("detection_helpers.jl")
 include("precompile.jl")
 
 end # module PolymeraseChainReaction

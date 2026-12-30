@@ -78,6 +78,7 @@ The other measurements work in the same way: give what is in the sample, and get
 ## Related packages
 
 - [EpiSewer](https://github.com/adrian-lison/EpiSewer) by Adrian Lison and colleagues models PCR measurements of wastewater in R, and [EpiSewer.jl](https://github.com/seabbs/EpiSewer.jl) is its Julia port.
+- [ViralLoads.jl](https://github.com/EpiAware/ViralLoads.jl) pairs within-host viral load trajectories with PCR assay curves for detectability and cross-sectional Ct modelling.
 - [Wastewater.jl](https://github.com/EpiAware/Wastewater.jl) relates infections to the concentration of a target in sewage.
 - [ReparameterisedDistributions.jl](https://reparameteriseddistributions.epiaware.org/stable/) builds the error in a concentration from its mean and spread.
 - [CensoredDistributions.jl](https://censoreddistributions.epiaware.org/stable/) handles measurements that were rounded or cut off.
