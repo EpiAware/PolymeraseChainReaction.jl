@@ -1,6 +1,6 @@
 # # [Ct values](@id standard-curve)
 #
-# Quantitative PCR (qPCR) reports the cycle at which a signal appears, the Ct value.
+# Quantitative PCR (qPCR) reports the cycle at which a signal appears, the *Ct value*.
 # This page is for anyone with Ct values, and assumes you know what a probability distribution is.
 # The examples below also use Distributions, CairoMakie, AlgebraOfGraphics, DataFramesMeta and StableRNGs.
 #
@@ -35,10 +35,12 @@ draw(
 # ## A reaction with no signal still counts
 #
 # A reaction with no signal is written as the last cycle, 40 here.
-# The chance of that depends on the copies.
+# `detection_probability` gives the chance of a signal before that cycle, and `1 - detection_probability(d)` gives the chance of none.
 
 copies = exp10.(-1.5:0.02:1.5)
-missed = DataFrame(copies = copies, chance = pdf.(curve.(copies), 40.0))
+missed = DataFrame(
+    copies = copies, chance = 1 .- detection_probability.(curve.(copies))
+)
 draw(
     data(missed) * mapping(:copies, :chance) * visual(Lines, linewidth = 2);
     axis = (
@@ -48,6 +50,7 @@ draw(
 )
 
 # With 2 copies expected about one reaction in seven gives no signal, and with 10 almost none do.
+# When you only observe positive reactions below cycle 40, `when_detected(curve(copies))` strips the non-detect mass so likelihoods condition cleanly on detection.
 #
 # ## Copies in an unknown sample
 #

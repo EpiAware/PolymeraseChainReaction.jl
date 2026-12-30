@@ -13,8 +13,8 @@ import DifferentiationInterfaceTest as DIT
 import ForwardDiff, ReverseDiff, Enzyme, Mooncake
 using CensoredDistributions: interval_censored
 using Distributions: Gamma, LogNormal, censored, logpdf, truncated
-using PolymeraseChainReaction: detection, digital_pcr, digital_pcr_cv,
-    measured_concentration, standard_curve
+using PolymeraseChainReaction: detection, detection_probability, digital_pcr,
+    digital_pcr_cv, measured_concentration, standard_curve, when_detected
 
 export scenarios, backends, broken_scenario_names,
     backend_broken_scenarios, backend_skip_scenarios, reference_skip_scenarios,
@@ -175,6 +175,22 @@ function _any_ct(θ, ct)
     )
     return logpdf(d, ct)
 end
+function _detection_prob_curve(θ, log_copies)
+    d = standard_curve(
+        exp(log_copies); intercept = θ[1], slope = -exp(θ[2]), sd = exp(θ[3])
+    )
+    return detection_probability(d)
+end
+function _when_detected_curve(θ, ct)
+    d = standard_curve(
+        exp(θ[4]); intercept = θ[1], slope = -exp(θ[2]), sd = exp(θ[3])
+    )
+    return logpdf(when_detected(d), ct)
+end
+function _detection_prob_dpcr(θ)
+    d = digital_pcr(exp(θ[1]), PARTITIONS; volume = exp(θ[2]))
+    return detection_probability(d)
+end
 
 @doc raw"""
     scenarios(; with_reference = false, category = :marginal)
@@ -299,6 +315,20 @@ function scenarios(; with_reference::Bool = false, category::Symbol = :marginal)
         _scenario(
             _any_ct, [5.0, 38.0, 0.3, -3.3], Constant(35.0);
             name = "Ct in a fit", with_reference
+        ),
+        _scenario(
+            _detection_prob_curve, [38.0, log(3.3), log(0.3)],
+            Constant(log(2.0));
+            name = "detection probability, standard curve", with_reference
+        ),
+        _scenario(
+            _when_detected_curve, [38.0, log(3.3), log(0.3), log(5.0)],
+            Constant(35.5);
+            name = "when detected, standard curve", with_reference
+        ),
+        _scenario(
+            _detection_prob_dpcr, [log(0.1), log(0.00085)];
+            name = "detection probability, digital PCR", with_reference
         )
     )
     return out
