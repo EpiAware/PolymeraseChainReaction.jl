@@ -20,7 +20,7 @@ ReparameterisedDistributions = {rev = "eb77e7e86d8180b161eb58ca2b9ccb51ea430aaf"
 
 [compat]
 Distributions = "0.25"
-DocStringExtensions = "0.9.5"
+DocStringExtensions = "0.9.5, 0.10"
 EpiAwareADTools = "0.2.5"
 LogExpFunctions = "0.3, 1.0"
 PrecompileTools = "1"
