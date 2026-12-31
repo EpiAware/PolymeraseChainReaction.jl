@@ -18,7 +18,7 @@ draw(
 )
 ```
 
-![](etlcbkg.png){width=600px height=325px}
+![](uxbnmzk.png){width=600px height=325px}
 
 Nine in ten counts fall within about 65 of the expected 1,630, by chance alone.
 
@@ -34,7 +34,7 @@ draw(
 )
 ```
 
-![](ilvxqpd.png){width=600px height=325px}
+![](zmlpqft.png){width=600px height=325px}
 
 With an error of 10%, a sample at 100 copies per microlitre is mostly reported as between 80 and 120.
 

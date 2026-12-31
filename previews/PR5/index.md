@@ -47,7 +47,7 @@ draw(
 )
 ```
 
-![](bjttvgq.png){width=600px height=326px}
+![](igohufs.png){width=600px height=326px}
 
 The dot after `digital_pcr` gives one distribution for each concentration. The count rises with the concentration until almost every partition is positive. Beyond that it says little about the concentration, and the sample should be diluted. The number of partitions and their volume come from the machine.
 
@@ -64,6 +64,8 @@ The other measurements work in the same way: give what is in the sample, and get
 
 ## Related packages
 - [EpiSewer](https://github.com/adrian-lison/EpiSewer) by Adrian Lison and colleagues models PCR measurements of wastewater in R, and [EpiSewer.jl](https://github.com/seabbs/EpiSewer.jl) is its Julia port.
+
+- [ViralLoads.jl](https://github.com/EpiAware/ViralLoads.jl) pairs within-host viral load trajectories with PCR assay curves for detectability and cross-sectional Ct modelling.
 
 - [Wastewater.jl](https://github.com/EpiAware/Wastewater.jl) relates infections to the concentration of a target in sewage.
 
