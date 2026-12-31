@@ -11,11 +11,13 @@ Repository: https://github.com/EpiAware/PolymeraseChainReaction.jl. Load only th
 Full signatures and docstrings live in [Public API](lib/public.md) or via `@doc PolymeraseChainReaction.<symbol>`.
 
 - `detection`: Build a limit of detection at which a given share of samples is detected.
+- `detection_probability`: Return the probability of a positive detection for a PCR observation distribution.
 - `digital_pcr`: Build the distribution of the number of positive partitions in digital PCR.
 - `digital_pcr_cv`: Compute the error of a concentration worked out from a digital PCR count.
 - `measured_concentration`: Build the distribution of the concentration a laboratory reports.
 - `standard_curve`: Build the distribution of the Ct value of one reaction.
 - `unless_empty`: Build the distribution of a measurement that fails when no copy is there.
+- `when_detected`: Return the observation distribution conditional on a positive detection.
 
 ## Overview
 
@@ -26,7 +28,7 @@ Full signatures and docstrings live in [Public API](lib/public.md) or via `@doc 
 
 - [Overview](tutorials/index.md): This page is for a first look at the package.
 - [Digital PCR](tutorials/digital-pcr.md): Digital PCR splits a sample into thousands of tiny partitions.
-- [Ct values](tutorials/standard-curve.md): Quantitative PCR (qPCR) reports the cycle at which a signal appears, the Ct value.
+- [Ct values](tutorials/standard-curve.md): Quantitative PCR (qPCR) reports the cycle at which a signal appears, the _Ct value_.
 
 ## Reference
 

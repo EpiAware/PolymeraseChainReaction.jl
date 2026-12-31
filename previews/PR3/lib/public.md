@@ -82,6 +82,50 @@ julia> pdf(d, 0) ≈ pdf(digital_pcr(0.1, 20_000; volume = 0.00085), 0)
 true
 ```
 
+## `detection_probability`
+
+Return the probability of a positive detection for a PCR observation
+distribution.
+
+For an `UnlessEmpty` distribution (such as [`standard_curve`](@ref) or
+[`measured_concentration`](@ref) with [`detection`](@ref)), this is the chance
+that at least one copy enters the reaction and produces a signal before the
+censoring limit.
+For a `DigitalPCR` distribution, this is the chance of at least one
+positive partition.
+For a one-sided `Distributions.Censored` distribution (such as
+[`measured_concentration`](@ref) with a lower limit), this is the probability
+mass beyond the limit.
+
+# Arguments
+
+- `d`: an `UnlessEmpty`, `DigitalPCR`, or one-sided `Distributions.Censored`
+  distribution.
+
+# Throws
+
+- `ArgumentError` when a `Distributions.Censored` distribution is censored at
+  both ends.
+
+# Examples
+
+```jldoctest
+julia> using Distributions
+
+julia> curve = standard_curve(2.0; intercept = 38.0, sd = 0.3);
+
+julia> round(detection_probability(curve); digits = 3)
+0.865
+
+julia> round(detection_probability(curve) + pdf(curve, 40.0); digits = 6)
+1.0
+
+julia> dpcr = digital_pcr(10.0, 100; volume = 0.001);
+
+julia> round(detection_probability(dpcr); digits = 3)
+0.632
+```
+
 ## `digital_pcr`
 
 Build the distribution of the number of positive partitions in digital PCR.
@@ -400,4 +444,41 @@ julia> d = PolymeraseChainReaction.unless_empty(
 
 julia> logpdf(d, 40.0) ≈ -2
 true
+```
+
+## `when_detected`
+
+Return the observation distribution conditional on a positive detection.
+
+Calling `truncated(standard_curve(...); upper = 40.0)` does not remove the
+point mass from empty reactions.
+`when_detected` strips that point mass and truncates the underlying continuous
+distribution at the censoring limit so likelihoods condition cleanly on a
+positive result.
+For `DigitalPCR`, it returns `truncated(d; lower = 1)`.
+
+# Arguments
+
+- `d`: an `UnlessEmpty`, `DigitalPCR`, or one-sided `Distributions.Censored`
+  distribution.
+
+# Throws
+
+- `ArgumentError` when a `Distributions.Censored` distribution is censored at
+  both ends.
+
+# Examples
+
+```jldoctest
+julia> using Distributions
+
+julia> curve = standard_curve(2.0; intercept = 38.0, sd = 0.3);
+
+julia> pos = when_detected(curve);
+
+julia> maximum(pos)
+40.0
+
+julia> minimum(when_detected(digital_pcr(10.0, 100; volume = 0.001)))
+1.0
 ```
