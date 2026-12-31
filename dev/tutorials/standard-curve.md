@@ -1,6 +1,6 @@
 # Ct values
 
-Quantitative PCR (qPCR) reports the cycle at which a signal appears, the Ct value. This page is for anyone with Ct values, and assumes you know what a probability distribution is. The examples below also use Distributions, CairoMakie, AlgebraOfGraphics, DataFramesMeta and StableRNGs.
+Quantitative PCR (qPCR) reports the cycle at which a signal appears, the _Ct value_. This page is for anyone with Ct values, and assumes you know what a probability distribution is. The examples below also use Distributions, CairoMakie, AlgebraOfGraphics, DataFramesMeta and StableRNGs.
 
 ## More copies give an earlier signal
 
@@ -28,17 +28,19 @@ draw(
 )
 ```
 
-![](ebiwkjs.png){width=600px height=450px}
+![](yhkcrms.png){width=600px height=450px}
 
 The points fall on a line until a reaction is expected to hold about one copy. Some of those hold none, and give no signal by the last cycle.
 
 ## A reaction with no signal still counts
 
-A reaction with no signal is written as the last cycle, 40 here. The chance of that depends on the copies.
+A reaction with no signal is written as the last cycle, 40 here. `detection_probability` gives the chance of a signal before that cycle, and `1 - detection_probability(d)` gives the chance of none.
 
 ```julia
 copies = exp10.(-1.5:0.02:1.5)
-missed = DataFrame(copies = copies, chance = pdf.(curve.(copies), 40.0))
+missed = DataFrame(
+    copies = copies, chance = 1 .- detection_probability.(curve.(copies))
+)
 draw(
     data(missed) * mapping(:copies, :chance) * visual(Lines, linewidth = 2);
     axis = (
@@ -48,9 +50,9 @@ draw(
 )
 ```
 
-![](qvigsyw.png){width=600px height=450px}
+![](ibtqlkt.png){width=600px height=450px}
 
-With 2 copies expected about one reaction in seven gives no signal, and with 10 almost none do.
+With 2 copies expected about one reaction in seven gives no signal, and with 10 almost none do. When you only observe positive reactions below cycle 40, `when_detected(curve(copies))` strips the non-detect mass so likelihoods condition cleanly on detection.
 
 ## Copies in an unknown sample
 
@@ -82,6 +84,6 @@ draw(
 )
 ```
 
-![](pkrbfzj.png){width=600px height=450px}
+![](lerlnlh.png){width=600px height=450px}
 
 Three signals near cycle 35 mean about 8 copies. One signal near cycle 38 means about 1, and the two reactions without a signal are part of the evidence.

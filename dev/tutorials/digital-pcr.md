@@ -24,7 +24,7 @@ draw(
 )
 ```
 
-![](fdjkbyv.png){width=600px height=450px}
+![](qwzdeam.png){width=600px height=450px}
 
 Above about 5,000 copies per microlitre almost every partition is positive. The count then says little about the concentration, and the sample should be diluted.
 
@@ -59,7 +59,7 @@ draw(
 )
 ```
 
-![](axcfrtp.png){width=600px height=450px}
+![](gwtgfog.png){width=600px height=450px}
 
 A count of 20 leaves a wide range of concentrations, because chance decides how many copies were drawn. The two larger counts each fix the concentration closely.
 
@@ -91,6 +91,6 @@ draw(
 )
 ```
 
-![](cdknyxf.png){width=600px height=450px}
+![](pirtsfz.png){width=600px height=450px}
 
 Undiluted, twice the concentration adds only about 1% to the count, as almost every partition is already positive. Diluted 50 times it gives nearly twice the count, which tells the two apart.
